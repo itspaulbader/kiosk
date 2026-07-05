@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1024">
+<title>Bershka Kiosk Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --pink: #BA3955;
+    --pink-hover: #c94466;
+    --pink-dark: #a02e47;
+    --white: #ffffff;
+    --off-white: rgba(255,255,255,0.75);
+    --pink-border: rgba(255,255,255,0.22);
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: #171717;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 28px 24px 40px;
+    gap: 18px;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     PORTFOLIO SHELL — controls outside the preserved kiosk UI
+  ═══════════════════════════════════════════════════════════ */
+  .portfolio-shell { width: 1024px; display: grid; gap: 10px; }
+  .portfolio-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(180px, 1fr) auto auto;
+    align-items: center;
+    gap: 18px;
+    background: #242424;
+    border: 1px solid #383838;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .toolbar-tabs { display: flex; gap: 3px; padding: 3px; background: #181818; border-radius: 9px; }
+  .tab-btn {
+    background: transparent;
+    border: 0;
+    color: #9a9a9a;
+    padding: 7px 15px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Outfit', sans-serif;
+  }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn:active, .nav-arrow:active, .issues-toggle:active, .screen-nav-btn:active { transform: scale(0.98); }
+  .tab-btn.active { background: #f3f1ed; color: #1b1b1b; }
+  .current-step { min-width: 0; }
+  .current-step-kicker { color: #777; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .current-step-label { color: #f1f1f1; font-size: 14px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step-actions { display: flex; gap: 6px; }
+  .nav-arrow {
+    background: transparent; color: #c8c8c8; border: 1px solid #454545; border-radius: 8px;
+    padding: 7px 11px; font: 600 12px 'Outfit', sans-serif; cursor: pointer; transition: .2s ease;
+  }
+  .nav-arrow:hover:not(:disabled) { color: #fff; border-color: #717171; }
+  .nav-arrow:disabled { opacity: .28; cursor: default; }
+  .issues-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; color: #aaa; font: 600 12px 'Outfit', sans-serif; cursor: pointer; }
+  .issues-toggle[aria-pressed="true"] { color: #fff; }
+  .toggle-track { width: 32px; height: 18px; padding: 2px; border-radius: 99px; background: #505050; transition: .2s ease; }
+  .toggle-thumb { display: block; width: 14px; height: 14px; border-radius: 50%; background: #ddd; transition: transform .2s ease; }
+  .issues-toggle[aria-pressed="true"] .toggle-track { background: var(--pink); }
+  .issues-toggle[aria-pressed="true"] .toggle-thumb { transform: translateX(14px); background: #fff; }
+  .flow-nav {
+    display: grid;
+    gap: 8px;
+    background: #202020;
+    border: 1px solid #343434;
+    border-radius: 11px;
+    padding: 8px 10px;
+    width: 100%;
+  }
+  .journey-primary, .journey-secondary { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .journey-secondary { padding-top: 8px; border-top: 1px solid #343434; }
+  .journey-secondary[hidden] { display: none; }
+  .journey-secondary-label { color: #666; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-right: 3px; }
+  .screen-nav-btn.substep {
+    border-style: dashed;
+    color: #999;
+  }
+  .screen-nav-btn.substep:hover { border-color: #666; color: #ccc; }
+  .screen-nav { display: flex; gap: 4px; }
+  .screen-nav-btn {
+    background: transparent;
+    border: 1px solid #444;
+    color: #777;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Outfit', sans-serif;
+  }
+  .screen-nav-btn:hover { border-color: #666; color: #ccc; }
+  .screen-nav-btn.current { background: var(--pink); color: #fff; border-color: var(--pink); }
+  .comparison-note {
+    width: 1024px; display: flex; align-items: center; gap: 9px; min-height: 34px;
+    padding: 8px 12px; border: 1px solid #343434; border-radius: 9px;
+    background: #202020; color: #aaa; font-size: 12px; line-height: 1.4;
+  }
+  .comparison-note::before { content: ''; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--pink); }
+  .comparison-note[hidden] { display: none; }
+
+  .annotation-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+  .ux-pin {
+    --pin-accent: #e31d55;
+    --pin-ring: #49b8e8;
+    position: absolute;
+    transform: translate(-50%,-50%);
+    pointer-events: auto;
+  }
+  .ux-pin.warning { --pin-accent: #f59e0b; --pin-ring: #ffd28a; }
+  .ux-pin-button {
+    width: 29px; height: 29px; border-radius: 50%; border: 2px solid #fff;
+    background: var(--pin-accent); color: #fff;
+    display: grid; place-items: center; font: 800 13px 'Outfit', sans-serif; cursor: pointer;
+    box-shadow: 0 0 0 3px var(--pin-ring), 0 0 0 7px color-mix(in srgb, var(--pin-accent) 34%, transparent), 0 6px 16px rgba(0,0,0,.32);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .ux-pin-button:hover, .ux-pin-button:focus-visible, .ux-pin.open .ux-pin-button {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px #fff, 0 0 0 8px color-mix(in srgb, var(--pin-accent) 45%, transparent), 0 8px 20px rgba(0,0,0,.38);
+    outline: none;
+  }
+  .ux-popover {
+    position: absolute; left: 50%; top: 43px; width: 252px; padding: 14px 15px 15px; border-radius: 9px;
+    background: #202020; border: 1px solid #333; border-top: 3px solid var(--pin-accent);
+    color: #bdbdbd; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 16px 34px rgba(0,0,0,.38); opacity: 0; visibility: hidden;
+    transform: translate(-50%, 6px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  }
+  .ux-popover::before {
+    content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 13px;
+    background: var(--pin-accent); transform: translateX(-50%);
+  }
+  .ux-popover strong { display: block; color: #fff; font-size: 13px; margin-bottom: 5px; }
+  .ux-pin:hover .ux-popover, .ux-pin.open .ux-popover {
+    opacity: 1; visibility: visible; transform: translate(-50%, 0);
+  }
+  .ux-pin.above .ux-popover { top: auto; bottom: 43px; border-top: 1px solid #333; border-bottom: 3px solid var(--pin-accent); }
+  .ux-pin.above .ux-popover::before { bottom: auto; top: 100%; }
+  .ux-pin.edge-left .ux-popover { left: -3px; transform: translate(0, 6px); }
+  .ux-pin.edge-left:hover .ux-popover, .ux-pin.edge-left.open .ux-popover { transform: translate(0, 0); }
+  .ux-pin.edge-left .ux-popover::before { left: 18px; }
+  .ux-pin.edge-right .ux-popover { left: auto; right: -3px; transform: translate(0, 6px); }
+  .ux-pin.edge-right:hover .ux-popover, .ux-pin.edge-right.open .ux-popover { transform: translate(0, 0); }
+  .ux-pin.edge-right .ux-popover::before { left: auto; right: 17px; }
+
+  .imp-journey-state { height: 100%; display: grid; grid-template-rows: auto 1fr; background: #f7f3f0; color: #2a1a20; }
+  .imp-journey-state-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 30px; background: #fff; border-bottom: 1px solid #e8e2de; }
+  .imp-journey-state-logo { color: var(--pink); font-size: 18px; font-weight: 800; letter-spacing: .06em; }
+  .imp-journey-state-step { color: #999; font-size: 12px; font-weight: 600; }
+  .imp-journey-state-body { display: grid; place-items: center; padding: 40px; }
+  .imp-journey-card { width: min(620px, 100%); padding: 34px; border: 1px solid #e6dfda; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 18px 38px rgba(42,26,32,.06); }
+  .imp-journey-card h2 { font-size: 27px; line-height: 1.15; }
+  .imp-journey-card > p { margin: 9px auto 0; max-width: 460px; color: #777; font-size: 14px; line-height: 1.5; }
+  .imp-choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+  .imp-choice { min-height: 84px; display: grid; place-items: center; gap: 4px; padding: 14px; border: 1px solid #e3dcd7; border-radius: 12px; background: #fff; color: #2a1a20; font: 700 14px 'Outfit', sans-serif; cursor: pointer; }
+  .imp-choice span { color: #999; font-size: 12px; font-weight: 500; }
+  .imp-choice.primary { border-color: var(--pink); background: rgba(186,57,85,.045); }
+
+  /* ── Kiosk frame ─────────────────────────────────────────── */
+  .kiosk-frame {
+    width: 1024px;
+    height: 600px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    border: 8px solid #111;
+  }
+
+  /* ── SCREEN SYSTEM ───────────────────────────────────────── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .screen.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     ORIGINAL SCREENS
+  ═══════════════════════════════════════════════════════════ */
+
+  /* ── Original: Idle ──────────────────────────────────────── */
+  .orig-idle {
+    background: var(--pink);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    position: relative;
+  }
+  .orig-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 32px 18px;
+  }
+  .orig-logo {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1a1a1a;
+    letter-spacing: 0.05em;
+  }
+  .orig-topbar-right {
+    display: flex;
+    border: 1.5px solid rgba(0,0,0,0.35);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .orig-pill-btn {
+    border: none;
+    border-right: 1.5px solid rgba(0,0,0,0.35);
+    background: transparent;
+    color: #1a1a1a;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 7px 16px;
+    border-radius: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Outfit', sans-serif;
+  }
+  .orig-pill-btn:last-child { border-right: none; }
+  .orig-hero {
+    text-align: center;
+    padding: 8px 32px 0;
+  }
+  .orig-hero-title {
+    font-size: 88px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .orig-hero-sub {
+    font-size: 20px;
+    color: var(--off-white);
+    font-weight: 400;
+    margin-top: 8px;
+  }
+  .orig-benefits {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 28px 40px 0;
+    flex: 1;
+  }
+  .orig-qr-block {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: 0 0 auto;
+  }
+  .orig-qr {
+    width: 120px;
+    height: 120px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    padding: 8px;
+  }
+  .orig-qr svg { width: 100%; height: 100%; }
+  .orig-brand-label {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.05em;
+    line-height: 1.15;
+  }
+  .orig-divider { width: 1px; height: 80px; background: var(--pink-border); margin: 0 40px; }
+  .orig-stat-block { flex: 1; }
+  .orig-stat-num {
+    font-size: 58px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+  }
+  .orig-stat-label {
+    font-size: 15px;
+    color: var(--off-white);
+    line-height: 1.4;
+    margin-top: 4px;
+    max-width: 200px;
+  }
+  .orig-bottom-btns {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 32px 28px;
+  }
+  .orig-bottom-btn {
+    border: 1.5px solid rgba(255,255,255,0.5);
+    background: transparent;
+    color: rgba(255,255,255,0.9);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  /* ── Original: Account prompt ────────────────────────────── */
+  .orig-account {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+  }
+  .orig-acc-topbar {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    align-items: flex-start;
+    padding: 22px 32px 0;
+  }
+  .orig-acc-heading {
+    grid-column: 2;
+    text-align: center;
+    padding-top: 4px;
+    justify-self: center;
+  }
+  .orig-acc-topbar > .orig-logo { justify-self: start; }
+  .orig-acc-topbar > .orig-topbar-right { justify-self: end; }
+  .orig-acc-question {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    max-width: 480px;
+  }
+  .orig-acc-count {
+    font-size: 13px;
+    color: rgba(26,26,26,0.6);
+    margin-top: 6px;
+  }
+  .orig-acc-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    flex: 1;
+    margin: 28px 32px 0;
+    border: 1px solid rgba(26,26,26,0.15);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .orig-acc-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    padding: 24px;
+    border-right: 1px solid rgba(26,26,26,0.15);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .orig-acc-option:last-child { border-right: none; }
+  .orig-acc-option:hover { background: rgba(26,26,26,0.04); }
+  .orig-acc-option svg { width: 34px; height: 34px; }
+  .orig-acc-option-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .orig-acc-option-desc {
+    font-size: 13px;
+    color: rgba(26,26,26,0.65);
+    line-height: 1.45;
+    max-width: 200px;
+  }
+  .orig-acc-banner {
+    margin: 0 32px 32px;
+    background: var(--pink);
+    color: #fff;
+    border-radius: 0 0 4px 4px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 18px 28px;
+  }
+  .orig-acc-banner-prompt {
+    font-size: 14px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .orig-acc-banner-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.25); }
+  .orig-acc-brand {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+    flex: 0 0 auto;
+  }
+  .orig-acc-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .orig-acc-stat-num { font-size: 22px; font-weight: 900; }
+  .orig-acc-stat-desc { font-size: 12px; max-width: 150px; line-height: 1.35; opacity: 0.9; }
+  .orig-acc-back {
+    padding: 0 32px 20px;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    width: fit-content;
+  }
+  .orig-next-arrow {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #fff;
+    transition: background 0.2s;
+  }
+  .orig-next-arrow:hover { background: rgba(255,255,255,0.22); }
+
+  /* ── Original fidelity calibration: Idle (photo batch 01) ──
+     Isolated cascade overrides only; preserved markup and copy remain untouched. */
+  #orig-idle .orig-topbar {
+    padding: 26px 34px 18px;
+  }
+  #orig-idle .orig-topbar-right,
+  #orig-idle .orig-bottom-btn {
+    border-radius: 0;
+  }
+  #orig-idle .orig-hero {
+    padding: 42px 32px 0;
+  }
+  #orig-idle .orig-hero-title {
+    font-size: 60px;
+    font-weight: 500;
+    letter-spacing: 0.025em;
+  }
+  #orig-idle .orig-hero-sub {
+    font-size: 18px;
+    margin-top: 10px;
+  }
+  #orig-idle .orig-benefits {
+    padding: 18px 52px 0;
+  }
+  #orig-idle .orig-qr {
+    width: 100px;
+    height: 100px;
+    border-radius: 0;
+  }
+  #orig-idle .orig-brand-label { font-size: 20px; }
+  #orig-idle .orig-divider { margin-inline: 34px; }
+  #orig-idle .orig-stat-num {
+    font-size: 44px;
+    font-weight: 500;
+  }
+  #orig-idle .orig-stat-label { font-size: 13px; }
+  #orig-idle .orig-bottom-btns { padding-bottom: 24px; }
+  #orig-idle .orig-bottom-btn {
+    font-size: 10px;
+    padding: 8px 20px;
+  }
+
+  /* ── Original fidelity calibration: Account (photo batch 02) ──
+     Keeps the deliberately dense decision UI while matching its lower placement. */
+  #orig-account .orig-acc-topbar { padding: 26px 32px 0; }
+  #orig-account .orig-topbar-right { border-radius: 0; }
+  #orig-account .orig-acc-question {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #orig-account .orig-acc-options {
+    flex: 0 0 180px;
+    margin-top: 150px;
+    border-radius: 0;
+  }
+  #orig-account .orig-acc-option {
+    gap: 10px;
+    padding: 20px;
+  }
+  #orig-account .orig-acc-option svg { width: 30px; height: 30px; }
+  #orig-account .orig-acc-option-desc { font-size: 12px; }
+  #orig-account .orig-acc-banner {
+    min-height: 88px;
+    gap: 22px;
+    padding: 14px 26px;
+    border-radius: 0;
+  }
+
+  /* ── Original: Receipt method (Screen 3) ─────────────────── */
+  .orig-receipt {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+  }
+  .orig-receipt-body {
+    flex: 1;
+    margin: 16px 32px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .orig-receipt-content { display: none; width: 100%; }
+  .orig-receipt-content.active { display: flex; }
+
+  /* QR sub-state */
+  .orig-receipt-qr {
+    align-items: center;
+    justify-content: center;
+    gap: 64px;
+  }
+  .orig-receipt-qr-text { max-width: 380px; }
+  .orig-receipt-qr-title { font-size: 28px; font-weight: 800; line-height: 1.25; }
+  .orig-receipt-qr-title .accent { color: var(--pink); }
+  .orig-receipt-qr-sub { font-size: 14px; color: rgba(26,26,26,0.6); margin-top: 14px; line-height: 1.5; max-width: 320px; }
+
+  /* Phone sub-state */
+  .orig-receipt-phone { flex-direction: column; align-items: center; gap: 22px; }
+  .orig-receipt-fields { display: flex; gap: 16px; width: 100%; max-width: 460px; }
+  .orig-receipt-field { flex: 1; }
+  .orig-receipt-field.cc { flex: 0 0 110px; }
+  .orig-receipt-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: rgba(26,26,26,0.5); margin-bottom: 6px; }
+  .orig-receipt-input {
+    border: none; border-bottom: 2px solid rgba(26,26,26,0.25);
+    padding: 8px 2px; font-size: 18px; font-weight: 600; font-family: inherit;
+    background: transparent; width: 100%;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 28px;
+  }
+  .orig-numpad {
+    display: grid; grid-template-columns: repeat(3, 84px);
+    border-top: 1px solid rgba(26,26,26,0.25);
+    border-left: 1px solid rgba(26,26,26,0.25);
+  }
+  .orig-numpad .key {
+    height: 60px; display: flex; align-items: center; justify-content: center;
+    border-right: 1px solid rgba(26,26,26,0.25);
+    border-bottom: 1px solid rgba(26,26,26,0.25);
+    font-size: 20px; font-weight: 400; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .orig-numpad .key:hover { background: rgba(26,26,26,0.05); }
+  .orig-numpad .key.empty { border: none; cursor: default; }
+
+  /* Email sub-state */
+  .orig-receipt-email { flex-direction: column; align-items: center; gap: 18px; }
+  .orig-kb {
+    display: flex; flex-direction: column; width: fit-content;
+    border-top: 1px solid rgba(26,26,26,0.25);
+    border-left: 1px solid rgba(26,26,26,0.25);
+  }
+  .orig-kb-row { display: flex; }
+  .orig-kb-row .key {
+    min-width: 42px; height: 38px; padding: 0 8px;
+    display: flex; align-items: center; justify-content: center;
+    border-right: 1px solid rgba(26,26,26,0.25);
+    border-bottom: 1px solid rgba(26,26,26,0.25);
+    font-size: 13px; font-weight: 400; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .orig-kb-row .key:hover { background: rgba(26,26,26,0.05); }
+  .orig-kb-row .key.wide { min-width: 64px; font-size: 11px; }
+  .orig-kb-row .key.space { min-width: 280px; }
+  .orig-kb-row .key.suggest { min-width: 88px; font-size: 11px; color: rgba(26,26,26,0.6); }
+  .orig-kb-row .key.enter { background: #1a1a1a; color: #fff; }
+  .orig-kb-row .key.sym { flex-direction: column; font-size: 10px; line-height: 1.3; padding: 4px 8px; }
+
+  .orig-receipt-footer {
+    margin: 12px 32px 0;
+    font-size: 11px;
+    color: rgba(26,26,26,0.5);
+    line-height: 1.5;
+    max-width: 880px;
+  }
+  .orig-receipt-footer a { color: #1a1a1a; text-decoration: underline; text-underline-offset: 2px; }
+  .orig-receipt-bottom {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 14px 32px 22px;
+  }
+  .orig-receipt-bottom > .orig-receipt-bottom-left { justify-self: start; }
+  .orig-receipt-bottom > .orig-receipt-tabs { grid-column: 2; justify-self: center; }
+  .orig-receipt-bottom > .orig-receipt-continue { justify-self: end; }
+  .orig-receipt-bottom > .orig-receipt-actions {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .orig-receipt-bottom-left {
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .orig-receipt-tabs {
+    display: flex;
+    border: 1px solid rgba(26,26,26,0.2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .orig-receipt-tab {
+    padding: 10px 22px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+    cursor: pointer; border-right: 1px solid rgba(26,26,26,0.2);
+    background: transparent; color: #1a1a1a; transition: background 0.15s, color 0.15s;
+  }
+  .orig-receipt-tab:last-child { border-right: none; }
+  .orig-receipt-tab:hover { background: rgba(26,26,26,0.06); }
+  .orig-receipt-tab.active { background: #1a1a1a; color: #fff; }
+  .orig-receipt-continue {
+    background: #1a1a1a; color: #fff; border: none; padding: 12px 36px;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.06em; border-radius: 4px;
+    cursor: pointer; font-family: 'Outfit', sans-serif;
+  }
+  .orig-receipt-continue:hover { background: #333; }
+
+  /* ── Original: Item detail (Screen 4) ────────────────────── */
+  .orig-item {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+  }
+  .orig-item-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .orig-item-close {
+    color: rgba(26,26,26,0.4);
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .orig-item-image {
+    width: 150px;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .orig-item-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+  .orig-item-price {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .orig-receipt-bottom > .orig-item-options { grid-column: 2; justify-self: center; display: flex; gap: 8px; }
+  .orig-item-opt {
+    border: 1px solid rgba(26,26,26,0.25);
+    background: transparent;
+    color: #1a1a1a;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 10px 18px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: background 0.15s;
+  }
+  .orig-item-opt:hover { background: rgba(26,26,26,0.05); }
+
+  /* ── Original: Add bag (branch from Item, ADD BAG button) ─── */
+  .orig-bag {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+    position: relative;
+  }
+  .orig-bag-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 120px;
+  }
+  .orig-bag-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .orig-bag-icon { cursor: pointer; }
+  .orig-bag-info {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .orig-bag-name {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .orig-bag-price {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-top: 2px;
+  }
+  .orig-bag-stepper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .orig-bag-stepper-btn {
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgba(26,26,26,0.3);
+    background: transparent;
+    color: #1a1a1a;
+    font-size: 14px;
+    font-family: 'Outfit', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .orig-bag-stepper-btn:hover { background: rgba(26,26,26,0.05); }
+  .orig-bag-stepper-count {
+    font-size: 13px;
+    font-weight: 700;
+    min-width: 14px;
+    text-align: center;
+  }
+  .orig-bag-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  .orig-bag-modal-overlay.hidden { display: none; }
+  .orig-bag-modal {
+    background: #ffffff;
+    width: 80%;
+    height: 70%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .orig-bag-modal-close {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* ── Original: Basket review (Screen 5) ──────────────────── */
+  .orig-basket {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+  }
+  .orig-basket-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .orig-basket-row {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 24px 0;
+    border-top: 1px solid rgba(26,26,26,0.15);
+    border-bottom: 1px solid rgba(26,26,26,0.15);
+    width: 100%;
+    max-width: 640px;
+    justify-content: space-between;
+  }
+  .orig-basket-label, .orig-basket-count, .orig-basket-total {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .orig-flow-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 32px 22px;
+  }
+
+  /* ── Original: Payment method (Screen 6) ─────────────────── */
+  .orig-payment-method {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+  }
+  .orig-payment-options {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .orig-payment-options-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid rgba(26,26,26,0.2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .orig-payment-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 40px 64px;
+    border-right: 1px solid rgba(26,26,26,0.2);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .orig-payment-option:last-child { border-right: none; }
+  .orig-payment-option:hover { background: rgba(26,26,26,0.04); }
+  .orig-payment-option svg { width: 34px; height: 34px; }
+  .orig-payment-option-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Original: Payment processing (Screen 7) ─────────────── */
+  .orig-processing {
+    background: #ffffff;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(26,26,26,0.65);
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  /* ── Original: Vat refund prompt (Screen 7) ──────────────── */
+  .orig-vat-refund {
+    background: #ffffff;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    text-align: center;
+    color: rgba(26,26,26,0.85);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .orig-vat-refund-actions {
+    display: flex;
+    gap: 16px;
+  }
+  .orig-vat-refund-btn {
+    border: none;
+    padding: 12px 48px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+  }
+  .orig-vat-refund-btn.no {
+    background: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid rgba(26,26,26,0.3);
+  }
+  .orig-vat-refund-btn.no:hover { background: rgba(26,26,26,0.05); }
+  .orig-vat-refund-btn.yes {
+    background: #1a1a1a;
+    color: #ffffff;
+  }
+  .orig-vat-refund-btn.yes:hover { background: #333; }
+
+  /* ── Original: Language selector (overlay) ───────────────── */
+  .orig-language {
+    background: #ffffff;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    color: #1a1a1a;
+  }
+  .orig-language-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 32px 0;
+  }
+  .orig-language-list {
+    border-top: 1px solid rgba(0,0,0,0.15);
+    width: 100%;
+    max-width: 660px;
+  }
+  .orig-language-option {
+    border-bottom: 1px solid rgba(0,0,0,0.15);
+    padding: 16px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .orig-language-option:hover { background: rgba(26,26,26,0.05); }
+  .orig-language-option.selected {
+    border: 1px solid #1a1a1a;
+    margin: -1px;
+  }
+  .orig-language-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 32px 24px;
+  }
+  .orig-language-ok {
+    background: #1a1a1a; color: #fff; border: none; padding: 12px 48px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+    cursor: pointer; font-family: 'Outfit', sans-serif;
+  }
+  .orig-language-ok:hover { background: #333; }
+
+  /* ── Original: Printing (Screen 8) ───────────────────────── */
+  .orig-printing {
+    background: #ffffff;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(26,26,26,0.65);
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  /* ── Original: Vat refund staff assist (Screen 9) ────────── */
+  .orig-vat-staff {
+    background: #ffffff;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    color: #1a1a1a;
+  }
+  .orig-vat-staff-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px 32px;
+  }
+  .orig-vat-staff-msg {
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.6;
+    max-width: 780px;
+    text-align: justify;
+  }
+  .orig-vat-staff-sub {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: rgba(26,26,26,0.5);
+  }
+  .orig-vat-staff-employee {
+    background: transparent;
+    border: 1px solid rgba(0,0,0,0.35);
+    color: #1a1a1a;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 12px 20px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    width: fit-content;
+    margin-top: 56px;
+  }
+  .orig-vat-staff-employee:hover { background: rgba(26,26,26,0.05); }
+  .orig-vat-staff-close {
+    padding: 0 32px 24px;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  /* ── Original: Thank you (Screen 10) ─────────────────────── */
+  .orig-tak {
+    background: #2f9bd6;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 32px;
+    color: #1a1a1a;
+    cursor: pointer;
+  }
+  .orig-tak-logo {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1a1a1a;
+    letter-spacing: 0.05em;
+  }
+  .orig-tak-message {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    padding-bottom: 24px;
+  }
+
+  /* ── Original: Create account (Screen 8) ─────────────────── */
+  .orig-create-account {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #1a1a1a;
+  }
+  .orig-create-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 0;
+    padding: 0 32px;
+  }
+  .orig-create-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  /* ── Original: Create account error (Screen 9) ───────────── */
+  .orig-create-error {
+    background: #ffffff;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    text-align: center;
+    color: rgba(26,26,26,0.85);
+    font-size: 15px;
+  }
+  .orig-create-error-ok {
+    background: #1a1a1a; color: #fff; border: none; padding: 12px 48px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em; border-radius: 4px;
+    cursor: pointer; font-family: 'Outfit', sans-serif;
+  }
+  .orig-create-error-ok:hover { background: #333; }
+
+  /* ── Improved: Account prompt ────────────────────────────── */
+  .imp-account {
+    background: #f7f3f0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .imp-acc-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 24px 40px;
+  }
+  .imp-acc-heading { text-align: center; }
+  .imp-acc-title { font-size: 26px; font-weight: 800; color: #2a1a20; }
+  .imp-acc-subtitle { font-size: 14px; color: #999; margin-top: 6px; }
+  .imp-acc-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 760px;
+  }
+  .imp-acc-card {
+    background: #fff;
+    border: 1.5px solid #e8e2de;
+    border-radius: 16px;
+    padding: 22px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .imp-acc-card:hover { border-color: var(--pink); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+  .imp-acc-card.primary { border-color: var(--pink); background: rgba(186,57,85,0.04); }
+  .imp-acc-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    background: rgba(186,57,85,0.08);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .imp-acc-icon svg { width: 24px; height: 24px; }
+  .imp-acc-card-title { font-size: 14px; font-weight: 700; color: #2a1a20; }
+  .imp-acc-card-desc { font-size: 12px; color: #999; line-height: 1.4; }
+  .imp-acc-banner {
+    width: 100%;
+    max-width: 760px;
+    background: var(--pink);
+    color: #fff;
+    border-radius: 16px;
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .imp-acc-banner-text { flex: 1; font-size: 13px; line-height: 1.4; }
+  .imp-acc-banner-text strong { display: block; font-size: 15px; margin-bottom: 2px; }
+  .imp-acc-banner-stats { display: flex; gap: 24px; }
+  .imp-acc-banner-stat { text-align: center; }
+  .imp-acc-banner-stat-num { font-size: 22px; font-weight: 900; }
+  .imp-acc-banner-stat-label { font-size: 10px; opacity: 0.85; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* ═══════════════════════════════════════════════════════════
+     IMPROVED SCREENS
+  ═══════════════════════════════════════════════════════════ */
+
+  /* ── Improved: Idle ──────────────────────────────────────── */
+  .imp-idle {
+    background: var(--pink);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .imp-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px 14px;
+  }
+  .imp-logo {
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.06em;
+  }
+  .imp-topbar-right { display: flex; gap: 8px; }
+  .imp-ghost-btn {
+    border: 1.5px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.9);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 7px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Outfit', sans-serif;
+    transition: background 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .imp-ghost-btn:hover { background: rgba(255,255,255,0.16); }
+
+  .imp-main {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    padding: 0 32px;
+    gap: 0;
+  }
+
+  /* Left: action column */
+  .imp-action-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    padding-right: 40px;
+  }
+
+  .imp-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,0,0,0.18);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 100px;
+    padding: 5px 14px 5px 8px;
+    width: fit-content;
+    backdrop-filter: blur(8px);
+  }
+  .imp-status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+  .imp-status-text { font-size: 12px; color: rgba(255,255,255,0.8); font-weight: 500; letter-spacing: 0.04em; }
+
+  .imp-headline {
+    font-size: 52px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+  }
+  .imp-headline-accent { color: #fff; }
+
+  .imp-subline {
+    font-size: 17px;
+    color: rgba(255,255,255,0.72);
+    font-weight: 400;
+    line-height: 1.5;
+    max-width: 340px;
+  }
+
+  .imp-cta-row { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+
+  .imp-cta-primary {
+    background: #fff;
+    color: var(--pink);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 14px 28px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .imp-cta-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,0.28); }
+  .imp-cta-primary:active { transform: translateY(0) scale(0.98); }
+
+  .imp-cta-secondary {
+    background: transparent;
+    color: rgba(255,255,255,0.8);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: all 0.2s;
+  }
+  .imp-cta-secondary:hover { background: rgba(255,255,255,0.1); }
+
+  /* Right: member panel */
+  .imp-member-panel {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .imp-member-card {
+    background: rgba(0,0,0,0.18);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .imp-member-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .imp-member-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .imp-member-qr {
+    width: 52px;
+    height: 52px;
+    background: #fff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+  }
+  .imp-member-qr svg { width: 100%; height: 100%; }
+
+  .imp-member-perks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .imp-perk {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .imp-perk-num {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    flex: 0 0 auto;
+    min-width: 52px;
+  }
+  .imp-perk-label {
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.4;
+    padding-top: 2px;
+  }
+  .imp-perk-divider { height: 1px; background: rgba(255,255,255,0.1); }
+
+  .imp-join-btn {
+    background: #fff;
+    color: var(--pink);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    text-align: center;
+    transition: opacity 0.2s;
+  }
+  .imp-join-btn:hover { opacity: 0.88; }
+
+  /* Bottom utility strip */
+  .imp-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 32px 20px;
+  }
+  .imp-util-btns { display: flex; gap: 6px; }
+  .imp-util-btn {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.7);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: all 0.2s;
+  }
+  .imp-util-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .imp-hint {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* ── Improved: Scanning screen ───────────────────────────── */
+  .imp-scanning {
+    background: #f7f3f0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .imp-scan-topbar {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid #e8e2de;
+  }
+  .imp-scan-logo { font-size: 18px; font-weight: 800; color: var(--pink); letter-spacing: 0.06em; }
+  .imp-scan-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #999;
+    font-weight: 500;
+  }
+  .imp-scan-step span.active { color: var(--pink); font-weight: 700; }
+  .imp-step-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 2px solid #ddd;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #bbb;
+  }
+  .imp-step-dot.active { border-color: var(--pink); background: var(--pink); color: #fff; }
+  .imp-step-dot.done { border-color: #4ade80; background: #4ade80; color: #fff; }
+  .imp-step-line { width: 28px; height: 2px; background: #ddd; }
+
+  .imp-scan-body {
+    flex: 1;
+    display: flex;
+    gap: 0;
+  }
+
+  /* Scan zone */
+  .imp-scan-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 32px;
+  }
+  .imp-scan-icon-wrap {
+    width: 120px; height: 120px;
+    border-radius: 24px;
+    background: rgba(176,85,112,0.08);
+    border: 2px dashed rgba(176,85,112,0.3);
+    display: flex; align-items: center; justify-content: center;
+    animation: scan-pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes scan-pulse {
+    0%, 100% { border-color: rgba(176,85,112,0.25); background: rgba(176,85,112,0.05); }
+    50% { border-color: rgba(176,85,112,0.55); background: rgba(176,85,112,0.12); }
+  }
+  .imp-scan-icon svg { width: 56px; height: 56px; }
+  .imp-scan-title { font-size: 26px; font-weight: 800; color: #2a1a20; }
+  .imp-scan-hint { font-size: 15px; color: #888; text-align: center; line-height: 1.5; max-width: 280px; }
+  .imp-scan-manual {
+    background: var(--pink);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 11px 24px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .imp-scan-manual:hover { opacity: 0.88; }
+
+  /* Cart panel */
+  .imp-cart-panel {
+    width: 320px;
+    background: #fff;
+    border-left: 1px solid #e8e2de;
+    display: flex;
+    flex-direction: column;
+  }
+  .imp-cart-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #f0ebe7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .imp-cart-title { font-size: 16px; font-weight: 700; color: #2a1a20; }
+  .imp-cart-count {
+    background: var(--pink);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 100px;
+  }
+  .imp-cart-items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .imp-cart-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ccc;
+    font-size: 14px;
+    gap: 10px;
+    padding: 40px 24px;
+  }
+  .imp-cart-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slide-in 0.3s ease;
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .imp-item-img {
+    width: 48px; height: 56px;
+    border-radius: 8px;
+    background: #f0ebe7;
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .imp-item-img svg { width: 24px; height: 24px; color: #ccc; }
+  .imp-item-info { flex: 1; }
+  .imp-item-name { font-size: 13px; font-weight: 600; color: #2a1a20; }
+  .imp-item-meta { font-size: 12px; color: #999; margin-top: 2px; }
+  .imp-item-price { font-size: 14px; font-weight: 700; color: #2a1a20; }
+  .imp-item-remove {
+    background: none; border: none; cursor: pointer;
+    color: #ccc; font-size: 18px; line-height: 1;
+    padding: 4px;
+    transition: color 0.15s;
+  }
+  .imp-item-remove:hover { color: var(--pink); }
+
+  .imp-cart-footer {
+    padding: 16px 24px 20px;
+    border-top: 1px solid #f0ebe7;
+  }
+  .imp-cart-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .imp-total-label { font-size: 13px; color: #888; font-weight: 500; }
+  .imp-total-amount { font-size: 24px; font-weight: 900; color: #2a1a20; }
+  .imp-pay-btn {
+    width: 100%;
+    background: var(--pink);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: all 0.15s;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .imp-pay-btn.ready { opacity: 1; pointer-events: all; }
+  .imp-pay-btn.ready:hover { background: #a02e47; }
+  .imp-pay-btn.ready:active { transform: scale(0.98); }
+
+  /* ── Improved: Payment screen ────────────────────────────── */
+  .imp-payment {
+    background: #f7f3f0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .imp-pay-topbar {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid #e8e2de;
+  }
+  .imp-pay-logo { font-size: 18px; font-weight: 800; color: var(--pink); letter-spacing: 0.06em; }
+
+  .imp-pay-body {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .imp-tap-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 40px;
+  }
+  .imp-tap-anim {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(176,85,112,0.06);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .imp-tap-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid rgba(176,85,112,0.35);
+    animation: ring-out 2s ease-out infinite;
+  }
+  .imp-tap-ring:nth-child(1) { width: 110px; height: 110px; animation-delay: 0s; }
+  .imp-tap-ring:nth-child(2) { width: 140px; height: 140px; animation-delay: 0.4s; }
+  .imp-tap-ring:nth-child(3) { width: 170px; height: 170px; animation-delay: 0.8s; }
+  @keyframes ring-out {
+    0% { opacity: 1; transform: scale(0.7); }
+    100% { opacity: 0; transform: scale(1); }
+  }
+  .imp-tap-icon svg { width: 56px; height: 56px; position: relative; z-index: 1; }
+
+  .imp-tap-title { font-size: 28px; font-weight: 900; color: #2a1a20; text-align: center; }
+  .imp-tap-subtitle { font-size: 15px; color: #888; text-align: center; }
+  .imp-tap-methods {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .imp-method-chip {
+    background: #fff;
+    border: 1.5px solid #e8e2de;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #666;
+  }
+  .imp-cancel-link {
+    background: none; border: none;
+    color: var(--pink); font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'Outfit', sans-serif;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+
+  .imp-pay-summary {
+    width: 300px;
+    background: #fff;
+    border-left: 1px solid #e8e2de;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 32px 28px;
+    gap: 20px;
+  }
+  .imp-summary-title { font-size: 14px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.07em; }
+  .imp-summary-items { display: flex; flex-direction: column; gap: 10px; }
+  .imp-summary-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: #555;
+  }
+  .imp-summary-line.total {
+    font-size: 20px;
+    font-weight: 900;
+    color: #2a1a20;
+    padding-top: 12px;
+    border-top: 1px solid #f0ebe7;
+    margin-top: 4px;
+  }
+
+  /* ── Improved: Success screen ────────────────────────────── */
+  .imp-success {
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 20px;
+  }
+  .imp-success-ring {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: rgba(74,222,128,0.1);
+    border: 3px solid #4ade80;
+    display: flex; align-items: center; justify-content: center;
+    animation: pop-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes pop-in {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .imp-success-ring svg { width: 48px; height: 48px; }
+  .imp-success-title { font-size: 32px; font-weight: 900; color: #2a1a20; }
+  .imp-success-sub { font-size: 16px; color: #888; }
+  .imp-receipt-opts { display: flex; gap: 10px; margin-top: 8px; }
+  .imp-receipt-btn {
+    border: 1.5px solid #e8e2de;
+    background: #fff;
+    color: #555;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    transition: all 0.2s;
+  }
+  .imp-receipt-btn:hover { border-color: var(--pink); color: var(--pink); }
+  .imp-done-btn {
+    background: var(--pink);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 40px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    margin-top: 8px;
+    transition: all 0.15s;
+  }
+  .imp-done-btn:hover { background: #a02e47; }
+
+  /* QR pattern util */
+  .qr-pattern { image-rendering: pixelated; }
+</style>
+</head>
+<body>
+
+<!-- PORTFOLIO SHELL: comparison controls (outside the preserved kiosk screens) -->
+<div class="portfolio-shell">
+<div class="portfolio-toolbar">
+  <div class="toolbar-tabs">
+    <button class="tab-btn active" data-variant="original" onclick="switchTab('original', this)">Original</button>
+    <button class="tab-btn" data-variant="redesign" onclick="switchTab('redesign', this)">Redesign</button>
+  </div>
+  <div class="current-step"><div class="current-step-kicker">Current moment</div><div class="current-step-label" id="current-step-label">1. Start</div></div>
+  <div class="step-actions">
+    <button class="nav-arrow" id="prev-step" onclick="moveStep(-1)">Prev</button>
+    <button class="nav-arrow" id="next-step" onclick="moveStep(1)">Next</button>
+  </div>
+  <button class="issues-toggle" id="issues-toggle" aria-pressed="false" onclick="toggleIssues()">
+    <span class="toggle-track"><span class="toggle-thumb"></span></span><span>Show UX issues</span>
+  </button>
+</div>
+
+<!-- JOURNEY NAVIGATION: seven moments with contextual substeps -->
+<div class="flow-nav">
+  <div class="journey-primary" id="journey-primary"></div>
+  <div class="journey-secondary" id="journey-secondary" hidden></div>
+</div>
+</div>
+
+<p class="comparison-note" id="comparison-note" hidden></p>
+
+<!-- KIOSK FRAME -->
+<div class="kiosk-frame">
+
+  <!-- ANNOTATION LAYER: populated from annotationData; never alters original screens -->
+  <div class="annotation-layer" id="annotation-layer" aria-live="polite"></div>
+
+  <!-- ════════ PRESERVED ORIGINAL KIOSK CODE — DO NOT NORMALIZE OR REDESIGN ════════ -->
+
+  <!-- Original: Idle -->
+  <div class="screen visible" id="orig-idle">
+    <div class="orig-idle">
+      <div class="orig-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn" onclick="goTo('orig-language')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l7 7 7-7"/></svg>
+            LANGUAGE
+          </button>
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-hero">
+        <div class="orig-hero-title">CARD ONLY</div>
+        <div class="orig-hero-sub">Please place your items on the belt</div>
+      </div>
+
+      <div class="orig-benefits">
+        <div class="orig-qr-block">
+          <div class="orig-qr">
+            <!-- QR code SVG approximation -->
+            <svg viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" class="qr-pattern">
+              <rect width="21" height="21" fill="#ffffff"/>
+              <!-- TL finder -->
+              <rect x="1" y="1" width="7" height="7" fill="#1a1a1a"/>
+              <rect x="2" y="2" width="5" height="5" fill="#ffffff"/>
+              <rect x="3" y="3" width="3" height="3" fill="#1a1a1a"/>
+              <!-- TR finder -->
+              <rect x="13" y="1" width="7" height="7" fill="#1a1a1a"/>
+              <rect x="14" y="2" width="5" height="5" fill="#ffffff"/>
+              <rect x="15" y="3" width="3" height="3" fill="#1a1a1a"/>
+              <!-- BL finder -->
+              <rect x="1" y="13" width="7" height="7" fill="#1a1a1a"/>
+              <rect x="2" y="14" width="5" height="5" fill="#ffffff"/>
+              <rect x="3" y="15" width="3" height="3" fill="#1a1a1a"/>
+              <!-- Data dots -->
+              <rect x="9" y="1" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="11" y="1" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="9" y="3" width="2" height="1" fill="#1a1a1a"/>
+              <rect x="11" y="3" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="9" y="5" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="1" y="9" width="1" height="2" fill="#1a1a1a"/>
+              <rect x="3" y="9" width="2" height="1" fill="#1a1a1a"/>
+              <rect x="9" y="9" width="3" height="3" fill="#1a1a1a"/>
+              <rect x="13" y="9" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="15" y="9" width="2" height="1" fill="#1a1a1a"/>
+              <rect x="18" y="9" width="2" height="2" fill="#1a1a1a"/>
+              <rect x="13" y="11" width="2" height="1" fill="#1a1a1a"/>
+              <rect x="17" y="11" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="9" y="13" width="1" height="2" fill="#1a1a1a"/>
+              <rect x="11" y="13" width="2" height="1" fill="#1a1a1a"/>
+              <rect x="9" y="16" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="11" y="15" width="1" height="2" fill="#1a1a1a"/>
+              <rect x="13" y="14" width="3" height="1" fill="#1a1a1a"/>
+              <rect x="13" y="16" width="1" height="1" fill="#1a1a1a"/>
+              <rect x="15" y="16" width="3" height="2" fill="#1a1a1a"/>
+              <rect x="17" y="13" width="2" height="2" fill="#1a1a1a"/>
+              <rect x="6" y="9" width="1" height="1" fill="#1a1a1a"/>
+            </svg>
+          </div>
+          <div class="orig-brand-label">BERSHKA<br>MM3RS</div>
+        </div>
+
+        <div class="orig-divider"></div>
+
+        <div class="orig-stat-block">
+          <div class="orig-stat-num">2%</div>
+          <div class="orig-stat-label">2% cashback on every purchase you make</div>
+        </div>
+
+        <div class="orig-divider"></div>
+
+        <div class="orig-stat-block">
+          <div class="orig-stat-num">20,00DKK</div>
+          <div class="orig-stat-label">Welcome bonus when you sign up</div>
+        </div>
+      </div>
+
+      <div class="orig-bottom-btns">
+        <button class="orig-bottom-btn">PAY ONLINE ORDER</button>
+        <button class="orig-bottom-btn">BUY GIFT CARD</button>
+        <button class="orig-bottom-btn">MORE OPTIONS</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Original: Account prompt -->
+  <div class="screen" id="orig-account">
+    <div class="orig-account">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">DO YOU HAVE A BERSHKA ACCOUNT TO SAVE THIS PURCHASE TO?</div>
+          <div class="orig-acc-count">My items: 1</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn" onclick="goTo('orig-language')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l7 7 7-7"/></svg>
+            LANGUAGE
+          </button>
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-acc-options">
+        <div class="orig-acc-option" onclick="goTo('orig-receipt')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
+          <div class="orig-acc-option-title">IDENTIFY</div>
+          <div class="orig-acc-option-desc">Save your receipt and earn cashback on this purchase.</div>
+        </div>
+        <div class="orig-acc-option" onclick="goTo('orig-create-account')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0116 0v1"/></svg>
+          <div class="orig-acc-option-title">CREATE YOUR ACCOUNT</div>
+          <div class="orig-acc-option-desc">Get 20,00 DKK and earn 2% cashback on all your purchases.</div>
+        </div>
+        <div class="orig-acc-option" onclick="goTo('orig-receipt-noacc')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <div class="orig-acc-option-title">CONTINUE WITHOUT ACCOUNT</div>
+        </div>
+      </div>
+
+      <div class="orig-acc-banner">
+        <div class="orig-acc-brand">BERSHKA<br>MM3RS</div>
+        <div class="orig-acc-banner-divider"></div>
+        <div class="orig-acc-banner-prompt">Don't have an account? Sign up and enjoy the welcome benefits.</div>
+        <div class="orig-acc-banner-divider"></div>
+        <div class="orig-acc-stat">
+          <div class="orig-acc-stat-num">2%</div>
+          <div class="orig-acc-stat-desc">2% cashback on every purchase you make</div>
+        </div>
+        <div class="orig-acc-banner-divider"></div>
+        <div class="orig-acc-stat">
+          <div class="orig-acc-stat-num">20,00DKK</div>
+          <div class="orig-acc-stat-desc">To sign up at BERSHKA</div>
+        </div>
+      </div>
+
+      <div class="orig-acc-back" onclick="goTo('orig-idle')">BACK</div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 3 - Receipt method (QR / Phone / Email) -->
+  <div class="screen" id="orig-receipt">
+    <div class="orig-receipt">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">CHOOSE HOW YOU'D LIKE TO RECEIVE YOUR RECEIPT</div>
+          <div class="orig-acc-count" style="max-width:560px;margin:6px auto 0;">Remember, for exchanges or returns you only need to show your phone number or QR code<br>My items: 1</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn" onclick="goTo('orig-language')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l7 7 7-7"/></svg>
+            LANGUAGE
+          </button>
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-receipt-body">
+        <!-- QR sub-state -->
+        <div class="orig-receipt-content orig-receipt-qr active" id="receipt-content-qr">
+          <div class="orig-receipt-qr-text">
+            <div class="orig-receipt-qr-title">Scan your<br><span class="accent">MMBRS QR code</span></div>
+            <div class="orig-receipt-qr-sub">You'll find it inside your member area</div>
+          </div>
+          <div class="orig-receipt-qr-illus">
+            <svg width="180" height="150" viewBox="0 0 180 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="100" width="160" height="10" rx="2" fill="#1a1a1a" opacity="0.15"/>
+              <rect x="60" y="20" width="60" height="100" rx="10" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+              <rect x="70" y="32" width="40" height="40" rx="2" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>
+              <rect x="74" y="36" width="10" height="10" fill="#1a1a1a"/>
+              <rect x="88" y="36" width="6" height="6" fill="#1a1a1a"/>
+              <rect x="74" y="50" width="6" height="6" fill="#1a1a1a"/>
+              <rect x="88" y="56" width="10" height="10" fill="#1a1a1a"/>
+              <rect x="98" y="40" width="4" height="4" fill="#1a1a1a"/>
+              <circle cx="90" cy="100" r="6" fill="none" stroke="#1a1a1a" stroke-width="1.5"/>
+              <rect x="20" y="60" width="36" height="46" rx="3" fill="#fff" stroke="var(--pink)" stroke-width="2"/>
+              <rect x="28" y="68" width="20" height="20" fill="var(--pink)" opacity="0.15"/>
+              <rect x="32" y="72" width="4" height="4" fill="var(--pink)"/>
+              <rect x="40" y="72" width="4" height="4" fill="var(--pink)"/>
+              <rect x="32" y="80" width="4" height="4" fill="var(--pink)"/>
+              <rect x="40" y="80" width="4" height="4" fill="var(--pink)"/>
+              <rect x="26" y="94" width="24" height="4" rx="2" fill="var(--pink)" opacity="0.4"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Phone sub-state -->
+        <div class="orig-receipt-content orig-receipt-phone" id="receipt-content-phone">
+          <div class="orig-receipt-fields">
+            <div class="orig-receipt-field cc">
+              <div class="orig-receipt-label">COUNTRY CODE</div>
+              <div class="orig-receipt-input">
+                +45
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+              </div>
+            </div>
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">PHONE NUMBER</div>
+              <div class="orig-receipt-input" id="receipt-phone-value">&nbsp;</div>
+            </div>
+          </div>
+          <div class="orig-numpad">
+            <div class="key" onclick="kbType('phone','1')">1</div>
+            <div class="key" onclick="kbType('phone','2')">2</div>
+            <div class="key" onclick="kbType('phone','3')">3</div>
+            <div class="key" onclick="kbType('phone','4')">4</div>
+            <div class="key" onclick="kbType('phone','5')">5</div>
+            <div class="key" onclick="kbType('phone','6')">6</div>
+            <div class="key" onclick="kbType('phone','7')">7</div>
+            <div class="key" onclick="kbType('phone','8')">8</div>
+            <div class="key" onclick="kbType('phone','9')">9</div>
+            <div class="key empty"></div>
+            <div class="key" onclick="kbType('phone','0')">0</div>
+            <div class="key" onclick="kbBackspace('phone')">⌫</div>
+          </div>
+        </div>
+
+        <!-- Email sub-state -->
+        <div class="orig-receipt-content orig-receipt-email" id="receipt-content-email">
+          <div class="orig-receipt-fields" style="max-width:600px;">
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">EMAIL</div>
+              <div class="orig-receipt-input" id="receipt-email-value">&nbsp;</div>
+            </div>
+          </div>
+          <div class="orig-kb">
+            <div class="orig-kb-row">
+              <div class="key sym" onclick="kbType('email','1')">§<br>½</div>
+              <div class="key sym" onclick="kbType('email','1')">!<br>1</div>
+              <div class="key sym" onclick="kbType('email','2')">"<br>2</div>
+              <div class="key sym" onclick="kbType('email','3')">#<br>3</div>
+              <div class="key sym" onclick="kbType('email','4')">¤<br>4</div>
+              <div class="key sym" onclick="kbType('email','5')">%<br>5</div>
+              <div class="key sym" onclick="kbType('email','6')">&amp;<br>6</div>
+              <div class="key sym" onclick="kbType('email','7')">/<br>7</div>
+              <div class="key sym" onclick="kbType('email','8')">(<br>8</div>
+              <div class="key sym" onclick="kbType('email','9')">)<br>9</div>
+              <div class="key sym" onclick="kbType('email','0')">=<br>0</div>
+              <div class="key sym" onclick="kbType('email','+')">?<br>+</div>
+              <div class="key wide" onclick="kbBackspace('email')">⌫</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key" onclick="kbType('email','q')">Q</div>
+              <div class="key" onclick="kbType('email','w')">W</div>
+              <div class="key" onclick="kbType('email','e')">E</div>
+              <div class="key" onclick="kbType('email','r')">R</div>
+              <div class="key" onclick="kbType('email','t')">T</div>
+              <div class="key" onclick="kbType('email','y')">Y</div>
+              <div class="key" onclick="kbType('email','u')">U</div>
+              <div class="key" onclick="kbType('email','i')">I</div>
+              <div class="key" onclick="kbType('email','o')">O</div>
+              <div class="key" onclick="kbType('email','p')">P</div>
+              <div class="key" onclick="kbType('email','å')">Å</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">TAB</div>
+              <div class="key" onclick="kbType('email','a')">A</div>
+              <div class="key" onclick="kbType('email','s')">S</div>
+              <div class="key" onclick="kbType('email','d')">D</div>
+              <div class="key" onclick="kbType('email','f')">F</div>
+              <div class="key" onclick="kbType('email','g')">G</div>
+              <div class="key" onclick="kbType('email','h')">H</div>
+              <div class="key" onclick="kbType('email','j')">J</div>
+              <div class="key" onclick="kbType('email','k')">K</div>
+              <div class="key" onclick="kbType('email','l')">L</div>
+              <div class="key" onclick="kbType('email','æ')">Æ</div>
+              <div class="key" onclick="kbType('email','ø')">Ø</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">SHIFT</div>
+              <div class="key" onclick="kbType('email','z')">Z</div>
+              <div class="key" onclick="kbType('email','x')">X</div>
+              <div class="key" onclick="kbType('email','c')">C</div>
+              <div class="key" onclick="kbType('email','v')">V</div>
+              <div class="key" onclick="kbType('email','b')">B</div>
+              <div class="key" onclick="kbType('email','n')">N</div>
+              <div class="key" onclick="kbType('email','m')">M</div>
+              <div class="key" onclick="kbType('email','@')">@</div>
+              <div class="key wide" onclick="kbBackspace('email')">⌫</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">123</div>
+              <div class="key suggest" onclick="kbSuggest('@gmail.com')">@gmail.com</div>
+              <div class="key space" onclick="kbType('email',' ')">space</div>
+              <div class="key suggest" onclick="kbSuggest('@hotmail.com')">@hotmail.com</div>
+              <div class="key wide enter">ENTER</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="orig-receipt-footer" style="text-align:center;">
+        INDITEX DENMARK A/S IS RESPONSIBLE FOR PROCESSING THE PERSONAL DATA PROVIDED IN BERSHKA STORES IN DENMARK, AND USES IT TO MANAGE THE PURCHASE PROCESS AND TO HANDLE INQUIRIES/REQUESTS AND ALLOW YOU TO REGISTER IF YOU WISH. IT IS POSSIBLE TO EXERCISE YOUR RIGHT TO ACCESS, RECTIFY, DELETE AND, IN CERTAIN CASES, OBJECT AND REQUEST PORTABILITY. MORE INFORMATION IN THE PRIVACY POLICY<br><a href="#">MORE INFO</a>
+      </div>
+
+      <div class="orig-receipt-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-account')">BACK</div>
+        <div class="orig-receipt-tabs">
+          <div class="orig-receipt-tab active" data-tab="qr" onclick="setReceiptTab('qr', event)">MY BERSHKA QR</div>
+          <div class="orig-receipt-tab" data-tab="phone" onclick="setReceiptTab('phone', event)">PHONE</div>
+          <div class="orig-receipt-tab" data-tab="email" onclick="setReceiptTab('email', event)">EMAIL</div>
+        </div>
+        <button class="orig-receipt-continue" onclick="goTo('orig-item')">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 4 - Item detail -->
+  <div class="screen" id="orig-item">
+    <div class="orig-item">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question" style="font-size:14px;">1 ITEM</div>
+          <div class="orig-acc-count" style="margin-top:2px;">199,00kr</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-item-body">
+        <div class="orig-item-close" onclick="goTo('orig-idle')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+        <div class="orig-item-image">
+          <svg width="120" height="150" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M30 20h60l15 110H15L30 20z" fill="#2b2b2b"/>
+            <path d="M30 20h60l4 20H26l4-20z" fill="#1a1a1a"/>
+          </svg>
+        </div>
+        <div class="orig-item-name">SKIRT</div>
+        <div class="orig-item-price">199,00KR</div>
+      </div>
+
+      <div class="orig-receipt-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-idle')">BACK TO START</div>
+        <div class="orig-item-options">
+          <button class="orig-item-opt">MORE OPTIONS</button>
+          <button class="orig-item-opt" onclick="goTo('orig-bag')">ADD BAG</button>
+          <button class="orig-item-opt">GIFT RECEIPT</button>
+        </div>
+        <button class="orig-receipt-continue" onclick="goTo('orig-basket')">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Add bag (branch from Item, ADD BAG button) -->
+  <div class="screen" id="orig-bag">
+    <div class="orig-bag">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">DO YOU NEED A BAG?</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-bag-body">
+        <div class="orig-bag-item">
+          <div class="orig-bag-icon" onclick="openBagModal()">
+            <svg width="90" height="110" viewBox="0 0 120 150" fill="none" stroke="#1a1a1a" stroke-width="2.5" xmlns="http://www.w3.org/2000/svg">
+              <path d="M40 35c0-14 9-25 20-25s20 11 20 25"/>
+              <path d="M22 35h76l8 95H14l8-95z"/>
+              <path d="M22 35h76l-8 14H30l-8-14z"/>
+              <path d="M14 130c10-6 20 6 30 0s20 6 30 0 20 6 26 0"/>
+            </svg>
+          </div>
+          <div class="orig-bag-info">
+            <div>
+              <div class="orig-bag-name">BAG M</div>
+              <div class="orig-bag-price">4,00KR</div>
+            </div>
+            <div class="orig-bag-stepper" id="bag-stepper-bag">
+              <button class="orig-bag-stepper-btn" onclick="changeBagQty('bag', 1)">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="orig-bag-item">
+          <div class="orig-bag-icon" onclick="openBagModal()">
+            <svg width="90" height="110" viewBox="0 0 120 150" fill="none" stroke="#1a1a1a" stroke-width="2.5" xmlns="http://www.w3.org/2000/svg">
+              <path d="M40 35c0-14 9-25 20-25s20 11 20 25"/>
+              <path d="M22 35h76l8 95H14l8-95z"/>
+              <path d="M22 35h76l-8 14H30l-8-14z"/>
+              <path d="M14 130c10-6 20 6 30 0s20 6 30 0 20 6 26 0"/>
+            </svg>
+          </div>
+          <div class="orig-bag-info">
+            <div>
+              <div class="orig-bag-name">ENVELOPE M</div>
+              <div class="orig-bag-price">3,00KR</div>
+            </div>
+            <div class="orig-bag-stepper" id="bag-stepper-envelope">
+              <button class="orig-bag-stepper-btn" onclick="changeBagQty('envelope', 1)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="orig-flow-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-item')">BACK</div>
+        <button class="orig-receipt-continue" onclick="goTo('orig-item')">ADD</button>
+      </div>
+
+      <div class="orig-bag-modal-overlay hidden" id="orig-bag-modal-overlay">
+        <div class="orig-bag-modal">
+          <svg width="200" height="240" viewBox="0 0 120 150" fill="none" stroke="#1a1a1a" stroke-width="2.5" xmlns="http://www.w3.org/2000/svg">
+            <path d="M40 35c0-14 9-25 20-25s20 11 20 25"/>
+            <path d="M22 35h76l8 95H14l8-95z"/>
+            <path d="M22 35h76l-8 14H30l-8-14z"/>
+            <path d="M14 130c10-6 20 6 30 0s20 6 30 0 20 6 26 0"/>
+          </svg>
+          <div class="orig-bag-modal-close" onclick="closeBagModal()">CLOSE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 5 - Basket review -->
+  <div class="screen" id="orig-basket">
+    <div class="orig-basket">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">CHECK YOUR BASKET</div>
+          <div class="orig-acc-count" style="text-transform:uppercase;">IF AN ITEM IS MISSING, PRESS "BACK"</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-basket-body">
+        <div class="orig-basket-row">
+          <div class="orig-basket-label">YOUR TOTAL AMOUNT</div>
+          <div class="orig-basket-count">1 ITEM</div>
+          <div class="orig-basket-total">199,00KR</div>
+        </div>
+      </div>
+
+      <div class="orig-flow-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-item')">BACK</div>
+        <button class="orig-receipt-continue" onclick="goTo('orig-payment-method')">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 6 - Payment method -->
+  <div class="screen" id="orig-payment-method">
+    <div class="orig-payment-method">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">CHOOSE PAYMENT METHOD · 199,00KR</div>
+          <div class="orig-acc-count" style="text-transform:uppercase;">1 ITEM</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-payment-options">
+        <div class="orig-payment-options-inner">
+          <div class="orig-payment-option" onclick="goTo('orig-processing')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <div class="orig-payment-option-title">CARD PAYMENT</div>
+          </div>
+          <div class="orig-payment-option" onclick="goTo('orig-processing')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/><path d="M7 14h4"/></svg>
+            <div class="orig-payment-option-title">GIFT CARD/VOUCHER</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="orig-acc-back" onclick="goTo('orig-basket')">BACK</div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 7 - Payment processing -->
+  <div class="screen" id="orig-processing">
+    <div class="orig-processing" onclick="goTo('orig-printing')" style="cursor: pointer;">
+      <div>
+        Transaction iCT250<br>
+        Starting transaction via Ingenico iCT250
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 7 - Vat refund prompt -->
+  <div class="screen" id="orig-vat-refund">
+    <div class="orig-vat-refund">
+      <div>
+        Do you want to receive a Vat Refund?<br>
+        The Vat Refund check will be issued at the end of the sale
+      </div>
+      <div class="orig-vat-refund-actions">
+        <button class="orig-vat-refund-btn no" onclick="goTo('orig-tak')">NO</button>
+        <button class="orig-vat-refund-btn yes" onclick="goTo('orig-vat-staff')">YES</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Language selector (overlay, reached via LANGUAGE button) -->
+  <div class="screen" id="orig-language">
+    <div class="orig-language">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">SELECT YOUR LANGUAGE</div>
+        </div>
+      </div>
+      <div class="orig-language-body">
+        <div class="orig-language-list">
+          <div class="orig-language-option" onclick="selectLanguage(event)">DANSK</div>
+          <div class="orig-language-option selected" onclick="selectLanguage(event)">ENGLISH</div>
+          <div class="orig-language-option" onclick="selectLanguage(event)">DEUTSCH</div>
+          <div class="orig-language-option" onclick="selectLanguage(event)">ESPAÑOL</div>
+          <div class="orig-language-option" onclick="selectLanguage(event)">FRANÇAIS</div>
+          <div class="orig-language-option" onclick="selectLanguage(event)">ITALIANO</div>
+        </div>
+      </div>
+      <div class="orig-language-footer">
+        <button class="orig-language-ok" onclick="goToPrevious()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 8 - Printing (after choosing Vat Refund) -->
+  <div class="screen" id="orig-printing">
+    <div class="orig-printing" onclick="goTo('orig-vat-refund')" style="cursor: pointer;">
+      <div>Printing...</div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 9 - Vat refund staff assist -->
+  <div class="screen" id="orig-vat-staff">
+    <div class="orig-vat-staff">
+      <div class="orig-topbar">
+        <div class="orig-logo">BERSHKA</div>
+      </div>
+      <div class="orig-vat-staff-body">
+        <div class="orig-vat-staff-msg">
+          STORE STAFF WILL BE APPROACHING YOU SHORTLY TO ASSIST YOU WITH YOUR PURCHASE, PLEASE WAIT.
+        </div>
+        <div class="orig-vat-staff-sub">VAT REFUND CONTROL REQUIRED</div>
+        <button class="orig-vat-staff-employee">EMPLOYEE ACCESS</button>
+      </div>
+      <div class="orig-vat-staff-close" onclick="goTo('orig-tak')">CLOSE</div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 10 - Thank you (no vat refund) -->
+  <div class="screen" id="orig-tak">
+    <div class="orig-tak" onclick="goTo('orig-idle')">
+      <div class="orig-tak-logo">BERSHKA</div>
+      <div class="orig-tak-message">THANK YOU</div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 2.2 - Create account -->
+  <div class="screen" id="orig-create-account">
+    <div class="orig-create-account">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">CREATE YOUR ACCOUNT</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn" onclick="goTo('orig-language')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l7 7 7-7"/></svg>
+            LANGUAGE
+          </button>
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-create-body">
+        <div class="orig-create-fields">
+          <div class="orig-receipt-fields" style="max-width:600px;">
+            <div class="orig-receipt-field cc">
+              <div class="orig-receipt-label">PREFIX</div>
+              <div class="orig-receipt-input">
+                +45
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+              </div>
+            </div>
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">TELEPHONE</div>
+              <div class="orig-receipt-input">&nbsp;</div>
+            </div>
+          </div>
+          <div class="orig-receipt-fields" style="max-width:600px;">
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">E-MAIL</div>
+              <div class="orig-receipt-input">&nbsp;</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="orig-kb">
+          <div class="orig-kb-row">
+            <div class="key sym">§<br>½</div>
+            <div class="key sym">!<br>1</div>
+            <div class="key sym">"<br>2</div>
+            <div class="key sym">#<br>3</div>
+            <div class="key sym">¤<br>4</div>
+            <div class="key sym">%<br>5</div>
+            <div class="key sym">&amp;<br>6</div>
+            <div class="key sym">/<br>7</div>
+            <div class="key sym">(<br>8</div>
+            <div class="key sym">)<br>9</div>
+            <div class="key sym">=<br>0</div>
+            <div class="key sym">?<br>+</div>
+            <div class="key wide">⌫</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">TAB</div>
+            <div class="key">Q</div>
+            <div class="key">W</div>
+            <div class="key">E</div>
+            <div class="key">R</div>
+            <div class="key">T</div>
+            <div class="key">Y</div>
+            <div class="key">U</div>
+            <div class="key">I</div>
+            <div class="key">O</div>
+            <div class="key">P</div>
+            <div class="key">Å</div>
+            <div class="key wide enter">↵</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">CAPS</div>
+            <div class="key">A</div>
+            <div class="key">S</div>
+            <div class="key">D</div>
+            <div class="key">F</div>
+            <div class="key">G</div>
+            <div class="key">H</div>
+            <div class="key">J</div>
+            <div class="key">K</div>
+            <div class="key">L</div>
+            <div class="key">Æ</div>
+            <div class="key">Ø</div>
+            <div class="key">;</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">⇧</div>
+            <div class="key sym">&gt;<br>&lt;</div>
+            <div class="key">Z</div>
+            <div class="key">X</div>
+            <div class="key">C</div>
+            <div class="key">V</div>
+            <div class="key">B</div>
+            <div class="key">N</div>
+            <div class="key">M</div>
+            <div class="key">:</div>
+            <div class="key">·</div>
+            <div class="key wide">⇧</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">🌐</div>
+            <div class="key suggest">GMAIL.COM</div>
+            <div class="key suggest">HOTMAIL.COM</div>
+            <div class="key space">space</div>
+            <div class="key">_</div>
+            <div class="key">@</div>
+            <div class="key wide">ALT GR</div>
+          </div>
+        </div>
+
+        <div class="orig-receipt-footer" style="text-align:center;">
+          BY CLICKING "CONTINUE", I ACCEPT THE TERMS AND CONDITIONS OF USE AND PURCHASE, AND I UNDERSTAND THE INFORMATION ON THE USE OF MY PERSONAL DATA OUTLINED IN THE PRIVACY POLICY.<br>
+          <a href="#">MORE INFORMATION.</a>
+        </div>
+      </div>
+
+      <div class="orig-flow-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-account')">BACK</div>
+        <button class="orig-receipt-continue" onclick="goTo('orig-create-error')">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 2.2 dummy - Create account with faulty pre-filled data (reference, not in main flow) -->
+  <div class="screen" id="orig-create-account-dummy">
+    <div class="orig-create-account">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">CREATE YOUR ACCOUNT</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn" onclick="goTo('orig-language')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l7 7 7-7"/></svg>
+            LANGUAGE
+          </button>
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-create-body">
+        <div class="orig-create-fields">
+          <div class="orig-receipt-fields" style="max-width:600px;">
+            <div class="orig-receipt-field cc">
+              <div class="orig-receipt-label">PREFIX</div>
+              <div class="orig-receipt-input">
+                +45
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+              </div>
+            </div>
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">TELEPHONE</div>
+              <div class="orig-receipt-input">855266666</div>
+            </div>
+          </div>
+          <div class="orig-receipt-fields" style="max-width:600px;">
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">E-MAIL</div>
+              <div class="orig-receipt-input">ghoghj</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="orig-kb">
+          <div class="orig-kb-row">
+            <div class="key sym">§<br>½</div>
+            <div class="key sym">!<br>1</div>
+            <div class="key sym">"<br>2</div>
+            <div class="key sym">#<br>3</div>
+            <div class="key sym">¤<br>4</div>
+            <div class="key sym">%<br>5</div>
+            <div class="key sym">&amp;<br>6</div>
+            <div class="key sym">/<br>7</div>
+            <div class="key sym">(<br>8</div>
+            <div class="key sym">)<br>9</div>
+            <div class="key sym">=<br>0</div>
+            <div class="key sym">?<br>+</div>
+            <div class="key wide">⌫</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">TAB</div>
+            <div class="key">Q</div>
+            <div class="key">W</div>
+            <div class="key">E</div>
+            <div class="key">R</div>
+            <div class="key">T</div>
+            <div class="key">Y</div>
+            <div class="key">U</div>
+            <div class="key">I</div>
+            <div class="key">O</div>
+            <div class="key">P</div>
+            <div class="key">Å</div>
+            <div class="key wide enter">↵</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">CAPS</div>
+            <div class="key">A</div>
+            <div class="key">S</div>
+            <div class="key">D</div>
+            <div class="key">F</div>
+            <div class="key">G</div>
+            <div class="key">H</div>
+            <div class="key">J</div>
+            <div class="key">K</div>
+            <div class="key">L</div>
+            <div class="key">Æ</div>
+            <div class="key">Ø</div>
+            <div class="key">;</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">⇧</div>
+            <div class="key sym">&gt;<br>&lt;</div>
+            <div class="key">Z</div>
+            <div class="key">X</div>
+            <div class="key">C</div>
+            <div class="key">V</div>
+            <div class="key">B</div>
+            <div class="key">N</div>
+            <div class="key">M</div>
+            <div class="key">:</div>
+            <div class="key">·</div>
+            <div class="key wide">⇧</div>
+          </div>
+          <div class="orig-kb-row">
+            <div class="key wide">🌐</div>
+            <div class="key suggest">GMAIL.COM</div>
+            <div class="key suggest">HOTMAIL.COM</div>
+            <div class="key space">space</div>
+            <div class="key">_</div>
+            <div class="key">@</div>
+            <div class="key wide">ALT GR</div>
+          </div>
+        </div>
+
+        <div class="orig-receipt-footer" style="text-align:center;">
+          BY CLICKING "CONTINUE", I ACCEPT THE TERMS AND CONDITIONS OF USE AND PURCHASE, AND I UNDERSTAND THE INFORMATION ON THE USE OF MY PERSONAL DATA OUTLINED IN THE PRIVACY POLICY.<br>
+          <a href="#">MORE INFORMATION.</a>
+        </div>
+      </div>
+
+      <div class="orig-flow-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-account')">BACK</div>
+        <button class="orig-receipt-continue" onclick="goTo('orig-create-error')">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original: Screen 2.2 error - Create account validation error -->
+  <div class="screen" id="orig-create-error">
+    <div class="orig-create-error">
+      <div>Some entered values are not valid.</div>
+      <button class="orig-create-error-ok" onclick="goTo('orig-create-account')">OK</button>
+    </div>
+  </div>
+
+  <!-- Original: Screen 10 - Receipt method (continue without account) -->
+  <div class="screen" id="orig-receipt-noacc">
+    <div class="orig-receipt">
+      <div class="orig-acc-topbar">
+        <div class="orig-logo">BERSHKA</div>
+        <div class="orig-acc-heading">
+          <div class="orig-acc-question">SELECT HOW YOU WANT RECEIVE YOUR RECEIPT</div>
+          <div class="orig-acc-count" style="max-width:560px;margin:6px auto 0;">Remember that for exchanges or returns, you only need to show your phone number or QR<br>Detected articles: 1</div>
+        </div>
+        <div class="orig-topbar-right">
+          <button class="orig-pill-btn" onclick="goTo('orig-language')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l7 7 7-7"/></svg>
+            LANGUAGE
+          </button>
+          <button class="orig-pill-btn">HELP</button>
+        </div>
+      </div>
+
+      <div class="orig-receipt-body">
+        <!-- Phone sub-state -->
+        <div class="orig-receipt-content orig-receipt-phone active" id="receipt-content-phone2">
+          <div class="orig-receipt-fields">
+            <div class="orig-receipt-field cc">
+              <div class="orig-receipt-label">PREFIX</div>
+              <div class="orig-receipt-input">
+                +45
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+              </div>
+            </div>
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">TELEPHONE</div>
+              <div class="orig-receipt-input" id="receipt-phone2-value">&nbsp;</div>
+            </div>
+          </div>
+          <div class="orig-numpad">
+            <div class="key" onclick="kbType('phone2','1')">1</div>
+            <div class="key" onclick="kbType('phone2','2')">2</div>
+            <div class="key" onclick="kbType('phone2','3')">3</div>
+            <div class="key" onclick="kbType('phone2','4')">4</div>
+            <div class="key" onclick="kbType('phone2','5')">5</div>
+            <div class="key" onclick="kbType('phone2','6')">6</div>
+            <div class="key" onclick="kbType('phone2','7')">7</div>
+            <div class="key" onclick="kbType('phone2','8')">8</div>
+            <div class="key" onclick="kbType('phone2','9')">9</div>
+            <div class="key empty"></div>
+            <div class="key" onclick="kbType('phone2','0')">0</div>
+            <div class="key" onclick="kbBackspace('phone2')">⌫</div>
+          </div>
+        </div>
+
+        <!-- Email sub-state -->
+        <div class="orig-receipt-content orig-receipt-email" id="receipt-content-email2">
+          <div class="orig-receipt-fields" style="max-width:600px;">
+            <div class="orig-receipt-field">
+              <div class="orig-receipt-label">E-MAIL</div>
+              <div class="orig-receipt-input" id="receipt-email2-value">&nbsp;</div>
+            </div>
+          </div>
+          <div class="orig-kb">
+            <div class="orig-kb-row">
+              <div class="key sym" onclick="kbType('email2','1')">§<br>½</div>
+              <div class="key sym" onclick="kbType('email2','1')">!<br>1</div>
+              <div class="key sym" onclick="kbType('email2','2')">"<br>2</div>
+              <div class="key sym" onclick="kbType('email2','3')">#<br>3</div>
+              <div class="key sym" onclick="kbType('email2','4')">¤<br>4</div>
+              <div class="key sym" onclick="kbType('email2','5')">%<br>5</div>
+              <div class="key sym" onclick="kbType('email2','6')">&amp;<br>6</div>
+              <div class="key sym" onclick="kbType('email2','7')">/<br>7</div>
+              <div class="key sym" onclick="kbType('email2','8')">(<br>8</div>
+              <div class="key sym" onclick="kbType('email2','9')">)<br>9</div>
+              <div class="key sym" onclick="kbType('email2','0')">=<br>0</div>
+              <div class="key sym" onclick="kbType('email2','+')">?<br>+</div>
+              <div class="key wide" onclick="kbBackspace('email2')">⌫</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">TAB</div>
+              <div class="key" onclick="kbType('email2','q')">Q</div>
+              <div class="key" onclick="kbType('email2','w')">W</div>
+              <div class="key" onclick="kbType('email2','e')">E</div>
+              <div class="key" onclick="kbType('email2','r')">R</div>
+              <div class="key" onclick="kbType('email2','t')">T</div>
+              <div class="key" onclick="kbType('email2','y')">Y</div>
+              <div class="key" onclick="kbType('email2','u')">U</div>
+              <div class="key" onclick="kbType('email2','i')">I</div>
+              <div class="key" onclick="kbType('email2','o')">O</div>
+              <div class="key" onclick="kbType('email2','p')">P</div>
+              <div class="key" onclick="kbType('email2','å')">Å</div>
+              <div class="key wide enter">↵</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">CAPS</div>
+              <div class="key" onclick="kbType('email2','a')">A</div>
+              <div class="key" onclick="kbType('email2','s')">S</div>
+              <div class="key" onclick="kbType('email2','d')">D</div>
+              <div class="key" onclick="kbType('email2','f')">F</div>
+              <div class="key" onclick="kbType('email2','g')">G</div>
+              <div class="key" onclick="kbType('email2','h')">H</div>
+              <div class="key" onclick="kbType('email2','j')">J</div>
+              <div class="key" onclick="kbType('email2','k')">K</div>
+              <div class="key" onclick="kbType('email2','l')">L</div>
+              <div class="key" onclick="kbType('email2','æ')">Æ</div>
+              <div class="key" onclick="kbType('email2','ø')">Ø</div>
+              <div class="key">;</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">⇧</div>
+              <div class="key sym">&gt;<br>&lt;</div>
+              <div class="key" onclick="kbType('email2','z')">Z</div>
+              <div class="key" onclick="kbType('email2','x')">X</div>
+              <div class="key" onclick="kbType('email2','c')">C</div>
+              <div class="key" onclick="kbType('email2','v')">V</div>
+              <div class="key" onclick="kbType('email2','b')">B</div>
+              <div class="key" onclick="kbType('email2','n')">N</div>
+              <div class="key" onclick="kbType('email2','m')">M</div>
+              <div class="key">:</div>
+              <div class="key">·</div>
+              <div class="key wide">⇧</div>
+            </div>
+            <div class="orig-kb-row">
+              <div class="key wide">🌐</div>
+              <div class="key suggest" onclick="kbSuggest('@gmail.com','email2')">GMAIL.COM</div>
+              <div class="key suggest" onclick="kbSuggest('@hotmail.com','email2')">HOTMAIL.COM</div>
+              <div class="key space" onclick="kbType('email2',' ')">space</div>
+              <div class="key" onclick="kbType('email2','_')">_</div>
+              <div class="key" onclick="kbType('email2','@')">@</div>
+              <div class="key wide">ALT GR</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="orig-receipt-footer" style="text-align:center;">
+        INDITEX DANMARK A/S IS RESPONSIBLE FOR PROCESSING PERSONAL DATA RECEIVED BY STORES BERSHKA IN DENMARK, AND USES SAID DATA TO FACILITATE THE PURCHASING PROCESS AND TO RESPOND TO QUERIES/REQUESTS AND TO SIMPLIFY REGISTRATION WHERE REQUESTED. IT IS POSSIBLE TO EXERCISE THE RIGHTS TO ACCESS, RECTIFICATION, DELETION, AND IN SOME CASES, OBJECTION AND PORTABILITY. MORE INFORMATION CAN BE FOUND IN THE PRIVACY POLICY<br><a href="#">MORE INFORMATION</a>
+      </div>
+
+      <div class="orig-receipt-bottom">
+        <div class="orig-receipt-bottom-left" onclick="goTo('orig-account')">BACK</div>
+        <div class="orig-receipt-tabs">
+          <div class="orig-receipt-tab active" data-tab="phone2" onclick="setReceiptTab('phone2', event)">PHONE</div>
+          <div class="orig-receipt-tab" data-tab="email2" onclick="setReceiptTab('email2', event)">EMAIL</div>
+        </div>
+        <div class="orig-receipt-actions">
+          <div class="orig-receipt-bottom-left">PRINT RECEIPT</div>
+          <button class="orig-receipt-continue" onclick="goTo('orig-item')">CONTINUE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ IMPROVED SCREENS ════════ -->
+
+  <!-- Improved: Idle -->
+  <div class="screen" id="imp-idle">
+    <div class="imp-idle">
+      <div class="imp-topbar">
+        <div class="imp-logo">BERSHKA</div>
+        <div class="imp-topbar-right">
+          <button class="imp-ghost-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20M12 2a14.5 14.5 0 0 1 0 20M2 12h20"/></svg>
+            EN / DA
+          </button>
+          <button class="imp-ghost-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            Help
+          </button>
+        </div>
+      </div>
+
+      <div class="imp-main">
+        <div class="imp-action-col">
+          <div class="imp-status-badge">
+            <div class="imp-status-dot"></div>
+            <span class="imp-status-text">Register ready</span>
+          </div>
+
+          <div class="imp-headline">
+            Scan your<br>
+            <span class="imp-headline-accent">items here</span>
+          </div>
+
+          <div class="imp-subline">
+            Hold the barcode up to the scanner below, or add items manually.
+          </div>
+
+          <div class="imp-cta-row">
+            <button class="imp-cta-primary" onclick="goTo('imp-scanning')">
+              Start scanning
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline;margin-left:6px;vertical-align:-2px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <button class="imp-cta-secondary">Pay online order</button>
+          </div>
+        </div>
+
+        <div class="imp-member-panel">
+          <div class="imp-member-card">
+            <div class="imp-member-header">
+              <div class="imp-member-title">MM3RS</div>
+              <div class="imp-member-qr">
+                <svg viewBox="0 0 21 21" class="qr-pattern">
+                  <rect width="21" height="21" fill="#ffffff"/>
+                  <rect x="1" y="1" width="7" height="7" fill="#1a1a1a"/>
+                  <rect x="2" y="2" width="5" height="5" fill="#ffffff"/>
+                  <rect x="3" y="3" width="3" height="3" fill="#1a1a1a"/>
+                  <rect x="13" y="1" width="7" height="7" fill="#1a1a1a"/>
+                  <rect x="14" y="2" width="5" height="5" fill="#ffffff"/>
+                  <rect x="15" y="3" width="3" height="3" fill="#1a1a1a"/>
+                  <rect x="1" y="13" width="7" height="7" fill="#1a1a1a"/>
+                  <rect x="2" y="14" width="5" height="5" fill="#ffffff"/>
+                  <rect x="3" y="15" width="3" height="3" fill="#1a1a1a"/>
+                  <rect x="9" y="1" width="1" height="1" fill="#1a1a1a"/>
+                  <rect x="11" y="3" width="1" height="2" fill="#1a1a1a"/>
+                  <rect x="9" y="9" width="3" height="3" fill="#1a1a1a"/>
+                  <rect x="13" y="9" width="2" height="1" fill="#1a1a1a"/>
+                  <rect x="17" y="11" width="2" height="2" fill="#1a1a1a"/>
+                  <rect x="9" y="14" width="1" height="3" fill="#1a1a1a"/>
+                  <rect x="11" y="13" width="2" height="2" fill="#1a1a1a"/>
+                  <rect x="14" y="14" width="3" height="2" fill="#1a1a1a"/>
+                  <rect x="18" y="14" width="2" height="3" fill="#1a1a1a"/>
+                </svg>
+              </div>
+            </div>
+            <div class="imp-member-perks">
+              <div class="imp-perk">
+                <div class="imp-perk-num">2%</div>
+                <div class="imp-perk-label">cashback on every purchase</div>
+              </div>
+              <div class="imp-perk-divider"></div>
+              <div class="imp-perk">
+                <div class="imp-perk-num">20kr</div>
+                <div class="imp-perk-label">welcome bonus when you join</div>
+              </div>
+            </div>
+            <button class="imp-join-btn" onclick="goTo('imp-idle')">Scan QR to join</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="imp-bottom">
+        <div class="imp-util-btns">
+          <button class="imp-util-btn">Buy gift card</button>
+          <button class="imp-util-btn">More options</button>
+        </div>
+        <div class="imp-hint">Card payment only · No cash accepted</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Improved: Scanning -->
+  <div class="screen" id="imp-scanning">
+    <div class="imp-scanning">
+      <div class="imp-scan-topbar">
+        <div class="imp-scan-logo">BERSHKA</div>
+        <div class="imp-scan-step">
+          <div class="imp-step-dot active">1</div>
+          <span class="active">Scan items</span>
+          <div class="imp-step-line"></div>
+          <div class="imp-step-dot">2</div>
+          <span>Pay</span>
+          <div class="imp-step-line"></div>
+          <div class="imp-step-dot">3</div>
+          <span>Receipt</span>
+        </div>
+        <button class="imp-ghost-btn" style="border-color:#ddd;color:#888;background:transparent;" onclick="goTo('imp-idle')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          Cancel
+        </button>
+      </div>
+
+      <div class="imp-scan-body">
+        <div class="imp-scan-zone">
+          <div class="imp-scan-icon-wrap">
+            <div class="imp-scan-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#b55c74" stroke-width="1.5">
+                <path d="M3 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M3 15v3a2 2 0 0 0 2 2h3M15 20h3a2 2 0 0 0 2-2v-3"/>
+                <line x1="8" y1="12" x2="16" y2="12" stroke-width="2"/>
+                <line x1="12" y1="8" x2="12" y2="16" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="imp-scan-title">Hold barcode up to the scanner</div>
+          <div class="imp-scan-hint">Position the item so the barcode faces the scanner below the counter</div>
+          <button class="imp-scan-manual" onclick="addFakeItem()">+ Add item manually</button>
+          <button onclick="addFakeItem()" style="background:rgba(176,85,112,0.1);color:var(--pink);border:1.5px solid rgba(176,85,112,0.25);padding:10px 20px;border-radius:10px;font-family:'Outfit',sans-serif;font-weight:600;font-size:13px;cursor:pointer;margin-top:-8px;">Simulate scan</button>
+        </div>
+
+        <div class="imp-cart-panel">
+          <div class="imp-cart-header">
+            <div class="imp-cart-title">Your basket</div>
+            <div class="imp-cart-count" id="cart-count">0 items</div>
+          </div>
+          <div class="imp-cart-items" id="cart-items">
+            <div class="imp-cart-empty" id="cart-empty">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
+              No items scanned yet
+            </div>
+          </div>
+          <div class="imp-cart-footer">
+            <div class="imp-cart-total-row">
+              <span class="imp-total-label">Total</span>
+              <span class="imp-total-amount" id="cart-total">0,00 kr</span>
+            </div>
+            <button class="imp-pay-btn" id="pay-btn" onclick="goTo('imp-account')">Continue to payment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Improved: Account prompt -->
+  <div class="screen" id="imp-account">
+    <div class="imp-account">
+      <div class="imp-scan-topbar">
+        <div class="imp-scan-logo">BERSHKA</div>
+        <div class="imp-scan-step">
+          <div class="imp-step-dot done">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <span style="color:#4ade80;font-weight:600;font-size:13px;">Scan items</span>
+          <div class="imp-step-line"></div>
+          <div class="imp-step-dot active">2</div>
+          <span style="color:var(--pink);font-weight:700;font-size:13px;">Pay</span>
+          <div class="imp-step-line"></div>
+          <div class="imp-step-dot">3</div>
+          <span style="color:#999;font-size:13px;">Receipt</span>
+        </div>
+        <button onclick="goTo('imp-scanning')" style="background:transparent;border:1.5px solid #ddd;color:#888;padding:7px 16px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">
+          Back
+        </button>
+      </div>
+
+      <div class="imp-acc-body">
+        <div class="imp-acc-heading">
+          <div class="imp-acc-title">Do you have a Bershka account?</div>
+          <div class="imp-acc-subtitle" id="acc-item-count">1 item in your basket</div>
+        </div>
+
+        <div class="imp-acc-options">
+          <div class="imp-acc-card" onclick="goTo('imp-payment')">
+            <div class="imp-acc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
+            </div>
+            <div class="imp-acc-card-title">Identify</div>
+            <div class="imp-acc-card-desc">Save your receipt and earn cashback on this purchase</div>
+          </div>
+          <div class="imp-acc-card" onclick="goTo('imp-payment')">
+            <div class="imp-acc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0116 0v1"/></svg>
+            </div>
+            <div class="imp-acc-card-title">Create your account</div>
+            <div class="imp-acc-card-desc">Get 20 kr and 2% cashback on every future purchase</div>
+          </div>
+          <div class="imp-acc-card primary" onclick="goTo('imp-payment')">
+            <div class="imp-acc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </div>
+            <div class="imp-acc-card-title">Continue without account</div>
+            <div class="imp-acc-card-desc">Skip this step and go straight to payment</div>
+          </div>
+        </div>
+
+        <div class="imp-acc-banner">
+          <div class="imp-acc-banner-text">
+            <strong>New here? Join MM3RS for free.</strong>
+            Sign up at checkout and start earning cashback today — no extra steps later.
+          </div>
+          <div class="imp-acc-banner-stats">
+            <div class="imp-acc-banner-stat">
+              <div class="imp-acc-banner-stat-num">2%</div>
+              <div class="imp-acc-banner-stat-label">cashback</div>
+            </div>
+            <div class="imp-acc-banner-stat">
+              <div class="imp-acc-banner-stat-num">20kr</div>
+              <div class="imp-acc-banner-stat-label">welcome bonus</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Improved: Payment -->
+  <div class="screen" id="imp-payment">
+    <div class="imp-payment">
+      <div class="imp-pay-topbar">
+        <div class="imp-pay-logo">BERSHKA</div>
+        <div class="imp-scan-step">
+          <div class="imp-step-dot done">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <span style="color:#4ade80;font-weight:600;font-size:13px;">Scan items</span>
+          <div class="imp-step-line"></div>
+          <div class="imp-step-dot active">2</div>
+          <span style="color:var(--pink);font-weight:700;font-size:13px;">Pay</span>
+          <div class="imp-step-line"></div>
+          <div class="imp-step-dot">3</div>
+          <span style="color:#999;font-size:13px;">Receipt</span>
+        </div>
+        <button onclick="goTo('imp-scanning')" style="background:transparent;border:1.5px solid #ddd;color:#888;padding:7px 16px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">
+          Back
+        </button>
+      </div>
+
+      <div class="imp-pay-body">
+        <div class="imp-tap-zone">
+          <div class="imp-tap-anim">
+            <div class="imp-tap-ring"></div>
+            <div class="imp-tap-ring"></div>
+            <div class="imp-tap-ring"></div>
+            <div class="imp-tap-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#b55c74" stroke-width="1.5">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <path d="M2 10h20" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="imp-tap-title">Hold your card to the terminal</div>
+          <div class="imp-tap-subtitle">Tap or insert your payment card below</div>
+          <div class="imp-tap-methods">
+            <div class="imp-method-chip">Visa</div>
+            <div class="imp-method-chip">Mastercard</div>
+            <div class="imp-method-chip">MobilePay</div>
+            <div class="imp-method-chip">Apple Pay</div>
+          </div>
+          <button class="imp-cancel-link" onclick="goTo('imp-scanning')">Back to basket</button>
+        </div>
+
+        <div class="imp-pay-summary">
+          <div class="imp-summary-title">Order summary</div>
+          <div class="imp-summary-items" id="pay-items"></div>
+          <div class="imp-summary-line total">
+            <span>Total</span>
+            <span id="pay-total">0,00 kr</span>
+          </div>
+          <button onclick="goTo('imp-success')" style="background:var(--pink);color:#fff;font-size:14px;font-weight:700;padding:12px;border-radius:10px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;margin-top:8px;">Simulate payment ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Improved: Success -->
+  <div class="screen" id="imp-success">
+    <div class="imp-success">
+      <div class="imp-success-ring">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div class="imp-success-title">Payment complete</div>
+      <div class="imp-success-sub">Thank you — don't forget to take your items</div>
+      <div class="imp-receipt-opts">
+        <button class="imp-receipt-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-2px;margin-right:4px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Email receipt
+        </button>
+        <button class="imp-receipt-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-2px;margin-right:4px"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          SMS receipt
+        </button>
+      </div>
+      <button class="imp-done-btn" onclick="resetAndGoIdle()">Done</button>
+    </div>
+  </div>
+
+  <!-- Redesign journey states required by the moment-based comparison model -->
+  <div class="screen" id="imp-bag-inline">
+    <div class="imp-journey-state">
+      <div class="imp-journey-state-top"><div class="imp-journey-state-logo">BERSHKA</div><div class="imp-journey-state-step">Review items · Bag</div></div>
+      <div class="imp-journey-state-body"><div class="imp-journey-card">
+        <h2>Add a bag?</h2><p>Bag selection stays inside item review, without opening a separate blocking screen.</p>
+        <div class="imp-choice-row"><button class="imp-choice primary" onclick="showJourneyMoment('pay')">Bag M <span>4,00 kr · Add</span></button><button class="imp-choice" onclick="showJourneyMoment('pay')">No bag <span>Continue without a bag</span></button></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="screen" id="imp-vat-refund">
+    <div class="imp-journey-state">
+      <div class="imp-journey-state-top"><div class="imp-journey-state-logo">BERSHKA</div><div class="imp-journey-state-step">VAT refund</div></div>
+      <div class="imp-journey-state-body"><div class="imp-journey-card">
+        <h2>Do you need a VAT refund?</h2><p>Choose yes only if you are eligible for tax-free shopping. A store colleague will verify your documents.</p>
+        <div class="imp-choice-row"><button class="imp-choice primary" onclick="showJourneyMoment('finish')">No, continue</button><button class="imp-choice" onclick="goTo('imp-vat-staff')">Yes, get assistance</button></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="screen" id="imp-vat-staff">
+    <div class="imp-journey-state">
+      <div class="imp-journey-state-top"><div class="imp-journey-state-logo">BERSHKA</div><div class="imp-journey-state-step">VAT refund · Assistance</div></div>
+      <div class="imp-journey-state-body"><div class="imp-journey-card">
+        <h2>A colleague is on the way</h2><p>Please keep your passport and purchase details ready. You can continue when verification is complete.</p>
+        <div class="imp-choice-row"><button class="imp-choice primary" onclick="showJourneyMoment('finish')">Continue after verification</button><button class="imp-choice" onclick="showJourneyMoment('vat')">Back</button></div>
+      </div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let currentTab = 'original';
+  let currentMomentId = 'start';
+  let currentSubstepIndex = 0;
+  let issuesVisible = false;
+
+  /* JOURNEY MOMENT MODEL — moments own variant-specific substeps. */
+  const journeyMoments = [
+    { id:'start', label:'Start', original:[{ id:'orig-idle', label:'Idle' }], redesign:[{ id:'imp-idle', label:'Redesigned Idle' }] },
+    {
+      id:'member', label:'Member / Receipt',
+      original:[
+        { id:'orig-account', label:'Account' }, { id:'orig-receipt', label:'Identify' },
+        { id:'orig-create-account', label:'Create account' }, { id:'orig-receipt-noacc', label:'No account' }
+      ],
+      redesign:[{ id:'imp-account', label:'Digital receipt / Member' }],
+      note:'Original Account, Identify, Create account, and No account are combined into one optional digital receipt and member prompt.'
+    },
+    {
+      id:'review', label:'Review items',
+      original:[{ id:'orig-item', label:'Item' }, { id:'orig-basket', label:'Basket' }],
+      redesign:[{ id:'imp-scanning', label:'Review items' }],
+      note:'Original Item and Basket are combined into one continuous review-items moment.'
+    },
+    {
+      id:'bag', label:'Add bag',
+      original:[{ id:'orig-bag', label:'Add bag' }],
+      redesign:[{ id:'imp-bag-inline', label:'Inline bag add' }],
+      note:'The separate Original bag screen becomes an inline choice during item review.'
+    },
+    {
+      id:'pay', label:'Pay',
+      original:[
+        { id:'orig-payment-method', label:'Payment method' },
+        { id:'orig-processing', label:'Processing' }, { id:'orig-printing', label:'Printing' }
+      ],
+      redesign:[{ id:'imp-payment', label:'Payment' }, { id:'imp-success', label:'Finishing' }],
+      note:'Original Processing and Printing are combined into one customer-friendly finishing state.'
+    },
+    {
+      id:'vat', label:'VAT refund',
+      original:[{ id:'orig-vat-refund', label:'VAT refund' }, { id:'orig-vat-staff', label:'Staff assist' }],
+      redesign:[{ id:'imp-vat-refund', label:'VAT refund' }, { id:'imp-vat-staff', label:'Staff assist' }]
+    },
+    { id:'finish', label:'Finish', original:[{ id:'orig-tak', label:'Thank you' }], redesign:[{ id:'imp-success', label:'Redesigned Thank you' }] }
+  ];
+
+  const journeyAliases = {
+    'orig-create-account-dummy': { moment:'member', index:2 },
+    'orig-create-error': { moment:'member', index:2 }
+  };
+
+  /* ANNOTATION DATA — first review pass: Original Idle and Account only */
+  const annotationData = {
+    'orig-idle': [
+      { number:1, x:50, y:38, severity:'critical', title:'No clear start affordance', body:'The kiosk starts when items are placed in the scanning bin, but many customers try tapping the screen first.' },
+      { number:2, x:49, y:74, severity:'warning', placement:'above', title:'Competing secondary actions', body:'Three bottom actions attract attention while the required physical action is only explained in supporting text.' }
+    ],
+    'orig-account': [
+      { number:1, x:50, y:21, severity:'critical', title:'Decision arrives too early', body:'Customers must choose an account and receipt path before reviewing the scanned item or total.' },
+      { number:2, x:51, y:54, severity:'critical', title:'Equal visual weight', body:'Identify, account creation, and continuing without an account look equally demanding despite very different commitment levels.' },
+      { number:3, x:74, y:75, severity:'warning', placement:'above', title:'Repeated promotion', body:'The MM3RS banner duplicates benefits already presented in the Create account option.' }
+    ]
+  };
+  let cartItems = [];
+  const products = [
+    { name: 'Oversized T-shirt', size: 'M · Black', price: 179 },
+    { name: 'Slim Jeans', size: '32/30 · Blue', price: 399 },
+    { name: 'Knit Cardigan', size: 'S · Beige', price: 299 },
+    { name: 'Canvas Sneakers', size: '42 · White', price: 349 },
+    { name: 'Backpack', size: 'One size · Khaki', price: 249 },
+  ];
+  let productIdx = 0;
+
+  function switchTab(tab, trigger) {
+    const sourceScreen = document.querySelector('.screen.visible')?.id;
+    const sourceTab = currentTab;
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    (trigger || document.querySelector(`[data-variant="${tab}"]`)).classList.add('active');
+    currentSubstepIndex = closestEquivalentIndex(currentMomentId, sourceTab, tab, sourceScreen);
+    showJourneyMoment(currentMomentId, currentSubstepIndex);
+  }
+
+  function moveStep(delta) {
+    const index = journeyMoments.findIndex(moment => moment.id === currentMomentId);
+    const next = journeyMoments[Math.max(0, Math.min(journeyMoments.length - 1, index + delta))];
+    showJourneyMoment(next.id, 0);
+  }
+
+  function toggleIssues() {
+    issuesVisible = !issuesVisible;
+    document.getElementById('issues-toggle').setAttribute('aria-pressed', String(issuesVisible));
+    renderAnnotations();
+  }
+
+  function closestEquivalentIndex(momentId, fromTab, toTab, sourceScreen) {
+    if (toTab === 'redesign') {
+      if (momentId === 'pay' && ['orig-processing', 'orig-printing'].includes(sourceScreen)) return 1;
+      if (momentId === 'vat' && sourceScreen === 'orig-vat-staff') return 1;
+      return 0;
+    }
+    if (momentId === 'pay' && sourceScreen === 'imp-success') return 1;
+    if (momentId === 'vat' && sourceScreen === 'imp-vat-staff') return 1;
+    return 0;
+  }
+
+  function showJourneyMoment(momentId, substepIndex = 0) {
+    const moment = journeyMoments.find(item => item.id === momentId) || journeyMoments[0];
+    const steps = moment[currentTab];
+    currentMomentId = moment.id;
+    currentSubstepIndex = Math.max(0, Math.min(steps.length - 1, substepIndex));
+    goTo(steps[currentSubstepIndex].id, { fromJourney: true });
+  }
+
+  function selectJourneySubstep(index) {
+    showJourneyMoment(currentMomentId, index);
+  }
+
+  function renderJourneyNavigation() {
+    const momentIndex = journeyMoments.findIndex(moment => moment.id === currentMomentId);
+    const moment = journeyMoments[momentIndex];
+    const steps = moment[currentTab];
+    document.getElementById('journey-primary').innerHTML = journeyMoments.map((item, index) =>
+      `<button class="screen-nav-btn${item.id === currentMomentId ? ' current' : ''}" type="button" onclick="showJourneyMoment('${item.id}')">${index + 1}. ${item.label}</button>`
+    ).join('');
+
+    const secondary = document.getElementById('journey-secondary');
+    secondary.hidden = steps.length < 2;
+    secondary.innerHTML = steps.length < 2 ? '' : `<span class="journey-secondary-label">This moment</span>${steps.map((step, index) =>
+      `<button class="screen-nav-btn substep${index === currentSubstepIndex ? ' current' : ''}" type="button" onclick="selectJourneySubstep(${index})">${step.label}</button>`
+    ).join('')}`;
+
+    document.getElementById('current-step-label').textContent = `${momentIndex + 1}. ${moment.label}${steps.length > 1 ? ` · ${steps[currentSubstepIndex].label}` : ''}`;
+    document.getElementById('prev-step').disabled = momentIndex <= 0;
+    document.getElementById('next-step').disabled = momentIndex >= journeyMoments.length - 1;
+  }
+
+  function renderComparisonNote() {
+    const note = document.getElementById('comparison-note');
+    const moment = journeyMoments.find(item => item.id === currentMomentId);
+    const noteAppliesToSubstep = currentMomentId !== 'pay' || currentSubstepIndex === 1;
+    const shouldShow = currentTab === 'redesign' && Boolean(moment.note) && noteAppliesToSubstep;
+    note.hidden = !shouldShow;
+    note.textContent = shouldShow ? moment.note : '';
+  }
+
+  function syncJourneyFromScreen(screenId) {
+    if (journeyAliases[screenId]) {
+      currentMomentId = journeyAliases[screenId].moment;
+      currentSubstepIndex = journeyAliases[screenId].index;
+      return;
+    }
+    const currentMoment = journeyMoments.find(moment => moment.id === currentMomentId);
+    const currentMatch = currentMoment?.[currentTab].findIndex(step => step.id === screenId) ?? -1;
+    if (currentMatch >= 0) {
+      currentSubstepIndex = currentMatch;
+      return;
+    }
+    for (const moment of journeyMoments) {
+      const index = moment[currentTab].findIndex(step => step.id === screenId);
+      if (index >= 0) {
+        currentMomentId = moment.id;
+        currentSubstepIndex = index;
+        return;
+      }
+    }
+  }
+
+  function renderAnnotations() {
+    const layer = document.getElementById('annotation-layer');
+    layer.innerHTML = '';
+    const visible = document.querySelector('.screen.visible');
+    if (!issuesVisible || currentTab !== 'original' || !visible || !annotationData[visible.id]) return;
+    annotationData[visible.id].forEach(pin => {
+      const item = document.createElement('div');
+      const edgeClass = pin.x < 24 ? ' edge-left' : pin.x > 76 ? ' edge-right' : '';
+      item.className = `ux-pin ${pin.severity || 'critical'}${pin.placement === 'above' ? ' above' : ''}${edgeClass}`;
+      item.style.left = `${pin.x}%`; item.style.top = `${pin.y}%`;
+      item.innerHTML = `<button class="ux-pin-button" aria-label="UX issue ${pin.number}: ${pin.title}">${pin.number}</button><div class="ux-popover" role="note"><strong>${pin.title}</strong>${pin.body}</div>`;
+      item.querySelector('button').addEventListener('click', () => {
+        const wasOpen = item.classList.contains('open');
+        layer.querySelectorAll('.ux-pin.open').forEach(openPin => openPin.classList.remove('open'));
+        item.classList.toggle('open', !wasOpen);
+      });
+      layer.appendChild(item);
+    });
+  }
+
+  // Click-away behavior keeps pinned annotations from lingering on screen.
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.ux-pin')) {
+      document.querySelectorAll('.ux-pin.open').forEach(pin => pin.classList.remove('open'));
+    }
+  });
+
+  let previousScreenId = 'orig-idle';
+
+  const bagQty = { bag: 0, envelope: 0 };
+
+  function renderBagStepper(type) {
+    const el = document.getElementById('bag-stepper-' + type);
+    if (bagQty[type] > 0) {
+      el.innerHTML = '<button class="orig-bag-stepper-btn" onclick="changeBagQty(\'' + type + '\', -1)">−</button>'
+        + '<span class="orig-bag-stepper-count">' + bagQty[type] + '</span>'
+        + '<button class="orig-bag-stepper-btn" onclick="changeBagQty(\'' + type + '\', 1)">+</button>';
+    } else {
+      el.innerHTML = '<button class="orig-bag-stepper-btn" onclick="changeBagQty(\'' + type + '\', 1)">+</button>';
+    }
+  }
+
+  function changeBagQty(type, delta) {
+    bagQty[type] = Math.max(0, bagQty[type] + delta);
+    renderBagStepper(type);
+  }
+
+  function openBagModal() {
+    document.getElementById('orig-bag-modal-overlay').classList.remove('hidden');
+  }
+
+  function closeBagModal() {
+    document.getElementById('orig-bag-modal-overlay').classList.add('hidden');
+  }
+
+  function selectLanguage(event) {
+    event.currentTarget.parentElement.querySelectorAll('.orig-language-option').forEach(o => o.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+  }
+
+  function goToPrevious() {
+    goTo(previousScreenId);
+  }
+
+  function goTo(screenId, options = {}) {
+    const current = document.querySelector('.screen.visible');
+    if (current && current.id !== 'orig-language' && screenId === 'orig-language') {
+      previousScreenId = current.id;
+    }
+
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
+    document.getElementById(screenId).classList.add('visible');
+
+    if (screenId.startsWith('orig-')) currentTab = 'original';
+    if (screenId.startsWith('imp-')) currentTab = 'redesign';
+    if (screenId !== 'orig-language') syncJourneyFromScreen(screenId);
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.variant === currentTab));
+
+    if (screenId === 'orig-receipt') {
+      setReceiptTabIn(document.querySelector('#orig-receipt .orig-receipt'), 'qr');
+      receiptValues.phone = '';
+      receiptValues.email = '';
+      renderReceiptValue('phone');
+      renderReceiptValue('email');
+    }
+
+    if (screenId === 'orig-bag') {
+      bagQty.bag = 0;
+      bagQty.envelope = 0;
+      renderBagStepper('bag');
+      renderBagStepper('envelope');
+      closeBagModal();
+    }
+
+    if (screenId === 'orig-receipt-noacc') {
+      setReceiptTabIn(document.querySelector('#orig-receipt-noacc .orig-receipt'), 'phone2');
+      receiptValues.phone2 = '';
+      receiptValues.email2 = '';
+      renderReceiptValue('phone2');
+      renderReceiptValue('email2');
+    }
+
+    if (screenId === 'imp-account') {
+      const count = cartItems.length;
+      document.getElementById('acc-item-count').textContent = `${count} item${count !== 1 ? 's' : ''} in your basket`;
+    }
+
+    if (screenId === 'imp-payment') {
+      renderPaySummary();
+    }
+
+    renderJourneyNavigation();
+    renderComparisonNote();
+    renderAnnotations();
+  }
+
+  function addFakeItem() {
+    const p = products[productIdx % products.length];
+    productIdx++;
+    cartItems.push(p);
+    renderCart();
+  }
+
+  function renderCart() {
+    const container = document.getElementById('cart-items');
+    const empty = document.getElementById('cart-empty');
+    const countEl = document.getElementById('cart-count');
+    const totalEl = document.getElementById('cart-total');
+    const payBtn = document.getElementById('pay-btn');
+
+    const total = cartItems.reduce((s, i) => s + i.price, 0);
+    countEl.textContent = `${cartItems.length} item${cartItems.length !== 1 ? 's' : ''}`;
+    totalEl.textContent = total.toFixed(2).replace('.', ',') + ' kr';
+    payBtn.classList.toggle('ready', cartItems.length > 0);
+
+    if (cartItems.length === 0) {
+      empty.style.display = 'flex';
+      // remove all item elements
+      container.querySelectorAll('.imp-cart-item').forEach(e => e.remove());
+      return;
+    }
+    empty.style.display = 'none';
+    container.querySelectorAll('.imp-cart-item').forEach(e => e.remove());
+
+    cartItems.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = 'imp-cart-item';
+      el.innerHTML = `
+        <div class="imp-item-img">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.5"><path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.57a1 1 0 00.99.84H7v10a2 2 0 002 2h6a2 2 0 002-2V10h3.15a1 1 0 00.99-.84l.58-3.57a2 2 0 00-1.34-2.23z"/></svg>
+        </div>
+        <div class="imp-item-info">
+          <div class="imp-item-name">${item.name}</div>
+          <div class="imp-item-meta">${item.size}</div>
+        </div>
+        <div class="imp-item-price">${item.price} kr</div>
+        <button class="imp-item-remove" onclick="removeItem(${idx})">×</button>
+      `;
+      container.appendChild(el);
+    });
+  }
+
+  function removeItem(idx) {
+    cartItems.splice(idx, 1);
+    renderCart();
+  }
+
+  function renderPaySummary() {
+    const container = document.getElementById('pay-items');
+    const total = cartItems.reduce((s, i) => s + i.price, 0);
+    document.getElementById('pay-total').textContent = total.toFixed(2).replace('.', ',') + ' kr';
+    container.innerHTML = '';
+    cartItems.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'imp-summary-line';
+      el.innerHTML = `<span>${item.name}</span><span>${item.price} kr</span>`;
+      container.appendChild(el);
+    });
+  }
+
+  function resetAndGoIdle() {
+    cartItems = [];
+    productIdx = 0;
+    renderCart();
+    goTo('imp-idle');
+  }
+
+  // Screen 3 / 10 (Receipt method) helpers
+  const receiptValues = { phone: '', email: '', phone2: '', email2: '' };
+
+  function setReceiptTabIn(root, tab) {
+    root.querySelectorAll('.orig-receipt-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('receipt-content-' + tab).classList.add('active');
+    root.querySelectorAll('.orig-receipt-tab').forEach(el => el.classList.remove('active'));
+    root.querySelector('.orig-receipt-tab[data-tab="' + tab + '"]').classList.add('active');
+  }
+
+  function setReceiptTab(tab, event) {
+    setReceiptTabIn(event.currentTarget.closest('.orig-receipt'), tab);
+  }
+
+  function renderReceiptValue(field) {
+    const el = document.getElementById('receipt-' + field + '-value');
+    el.innerHTML = receiptValues[field] ? receiptValues[field] : '&nbsp;';
+  }
+
+  function kbType(field, char) {
+    receiptValues[field] += char;
+    renderReceiptValue(field);
+  }
+
+  function kbBackspace(field) {
+    receiptValues[field] = receiptValues[field].slice(0, -1);
+    renderReceiptValue(field);
+  }
+
+  function kbSuggest(domain, field) {
+    field = field || 'email';
+    const local = receiptValues[field].split('@')[0];
+    receiptValues[field] = local + domain;
+    renderReceiptValue(field);
+  }
+
+  // Initialize portfolio controls without changing the preserved starting screen.
+  showJourneyMoment('start');
+</script>
+</body>
+</html>
