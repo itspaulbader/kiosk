@@ -41,6 +41,7 @@ A complete screen-by-screen content/copy breakdown, the full navigation graph, a
 
 ## Workflow notes
 - No build step. Edit `index.html` directly, refresh the browser to see changes.
+- GitHub workflow: after each completed, verified change, commit the relevant files and push `main` to `origin` immediately. Do not include temporary backups, `.claude/`, or unrelated workspace files.
 - When adding a new screen: give it a number + short name, add a `.screen-nav-btn` calling `goTo('orig-X')`, and update `navMap` inside `goTo()`.
 - New screens are built as faithful `.orig-*` replicas first. `.imp-*` (improved) versions only get built when explicitly requested — don't pre-emptively design improvements while building replicas.
 
