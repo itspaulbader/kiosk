@@ -1,4 +1,4 @@
-# Handover: Bershka Kiosk Prototype → Codex
+# Handover: Kiosk → Codex
 
 ## What this is
 A single-file HTML/CSS/JS click-through prototype replicating a real Bershka self-checkout kiosk's UI flow, built from reference photos. There is no build tooling, no framework, no dependencies — just `index.html` (~3250 lines: inline `<style>`, all screens as markup, inline `<script>` at the bottom).

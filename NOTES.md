@@ -1,4 +1,4 @@
-# Bershka Kiosk Prototype — Build Notes
+# Kiosk — Build Notes
 
 Reference notes for building out the remaining "original" replica screens consistently.
 **Goal of the original replicas: faithfully reproduce the real (bad) UX — do NOT improve, simplify, or "fix" anything here.** Improvements only happen in the separate `.imp-*` screens, and only once explicitly requested.
