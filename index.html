@@ -20,62 +20,79 @@
 
   body {
     font-family: 'Outfit', sans-serif;
-    background: #1a1a1a;
+    background: #171717;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-height: 100vh;
-    padding: 24px;
-    gap: 24px;
+    padding: 28px 24px 40px;
+    gap: 18px;
   }
 
-  /* ── Dev toolbar ─────────────────────────────────────────── */
-  .toolbar {
-    display: flex;
+  /* ═══════════════════════════════════════════════════════════
+     PORTFOLIO SHELL — controls outside the preserved kiosk UI
+  ═══════════════════════════════════════════════════════════ */
+  .portfolio-shell { width: 1024px; display: grid; gap: 10px; }
+  .portfolio-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(180px, 1fr) auto auto;
     align-items: center;
-    gap: 12px;
-    background: #2a2a2a;
-    border: 1px solid #3a3a3a;
-    border-radius: 12px;
-    padding: 10px 20px;
-    width: 1024px;
+    gap: 18px;
+    background: #242424;
+    border: 1px solid #383838;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
-  .toolbar span { color: #888; font-size: 13px; font-family: monospace; }
-  .toolbar-tabs { display: flex; gap: 4px; margin-left: auto; }
+  .toolbar-tabs { display: flex; gap: 3px; padding: 3px; background: #181818; border-radius: 9px; }
   .tab-btn {
     background: transparent;
-    border: 1px solid #444;
-    color: #888;
-    padding: 6px 16px;
-    border-radius: 8px;
+    border: 0;
+    color: #9a9a9a;
+    padding: 7px 15px;
+    border-radius: 7px;
     font-size: 13px;
     cursor: pointer;
     transition: all 0.2s;
     font-family: 'Outfit', sans-serif;
   }
-  .tab-btn.active { background: #fff; color: #111; border-color: #fff; }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn:active, .nav-arrow:active, .issues-toggle:active, .screen-nav-btn:active { transform: scale(0.98); }
+  .tab-btn.active { background: #f3f1ed; color: #1b1b1b; }
+  .current-step { min-width: 0; }
+  .current-step-kicker { color: #777; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .current-step-label { color: #f1f1f1; font-size: 14px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step-actions { display: flex; gap: 6px; }
+  .nav-arrow {
+    background: transparent; color: #c8c8c8; border: 1px solid #454545; border-radius: 8px;
+    padding: 7px 11px; font: 600 12px 'Outfit', sans-serif; cursor: pointer; transition: .2s ease;
+  }
+  .nav-arrow:hover:not(:disabled) { color: #fff; border-color: #717171; }
+  .nav-arrow:disabled { opacity: .28; cursor: default; }
+  .issues-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; color: #aaa; font: 600 12px 'Outfit', sans-serif; cursor: pointer; }
+  .issues-toggle[aria-pressed="true"] { color: #fff; }
+  .toggle-track { width: 32px; height: 18px; padding: 2px; border-radius: 99px; background: #505050; transition: .2s ease; }
+  .toggle-thumb { display: block; width: 14px; height: 14px; border-radius: 50%; background: #ddd; transition: transform .2s ease; }
+  .issues-toggle[aria-pressed="true"] .toggle-track { background: var(--pink); }
+  .issues-toggle[aria-pressed="true"] .toggle-thumb { transform: translateX(14px); background: #fff; }
   .flow-nav {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-    background: #2a2a2a;
-    border: 1px solid #3a3a3a;
-    border-radius: 12px;
-    padding: 10px 20px;
-    width: 1024px;
+    display: grid;
+    gap: 8px;
+    background: #202020;
+    border: 1px solid #343434;
+    border-radius: 11px;
+    padding: 8px 10px;
+    width: 100%;
   }
-  .flow-nav-divider {
-    width: 1px;
-    height: 20px;
-    background: #444;
-    margin: 0 4px;
-  }
-  .screen-nav-btn.branch {
+  .journey-primary, .journey-secondary { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .journey-secondary { padding-top: 8px; border-top: 1px solid #343434; }
+  .journey-secondary[hidden] { display: none; }
+  .journey-secondary-label { color: #666; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-right: 3px; }
+  .screen-nav-btn.substep {
     border-style: dashed;
     color: #999;
   }
-  .screen-nav-btn.branch:hover { border-color: #666; color: #ccc; }
+  .screen-nav-btn.substep:hover { border-color: #666; color: #ccc; }
   .screen-nav { display: flex; gap: 4px; }
   .screen-nav-btn {
     background: transparent;
@@ -90,6 +107,71 @@
   }
   .screen-nav-btn:hover { border-color: #666; color: #ccc; }
   .screen-nav-btn.current { background: var(--pink); color: #fff; border-color: var(--pink); }
+  .comparison-note {
+    width: 1024px; display: flex; align-items: center; gap: 9px; min-height: 34px;
+    padding: 8px 12px; border: 1px solid #343434; border-radius: 9px;
+    background: #202020; color: #aaa; font-size: 12px; line-height: 1.4;
+  }
+  .comparison-note::before { content: ''; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--pink); }
+  .comparison-note[hidden] { display: none; }
+
+  .annotation-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+  .ux-pin {
+    --pin-accent: #e31d55;
+    --pin-ring: #49b8e8;
+    position: absolute;
+    transform: translate(-50%,-50%);
+    pointer-events: auto;
+  }
+  .ux-pin.warning { --pin-accent: #f59e0b; --pin-ring: #ffd28a; }
+  .ux-pin-button {
+    width: 29px; height: 29px; border-radius: 50%; border: 2px solid #fff;
+    background: var(--pin-accent); color: #fff;
+    display: grid; place-items: center; font: 800 13px 'Outfit', sans-serif; cursor: pointer;
+    box-shadow: 0 0 0 3px var(--pin-ring), 0 0 0 7px color-mix(in srgb, var(--pin-accent) 34%, transparent), 0 6px 16px rgba(0,0,0,.32);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .ux-pin-button:hover, .ux-pin-button:focus-visible, .ux-pin.open .ux-pin-button {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px #fff, 0 0 0 8px color-mix(in srgb, var(--pin-accent) 45%, transparent), 0 8px 20px rgba(0,0,0,.38);
+    outline: none;
+  }
+  .ux-popover {
+    position: absolute; left: 50%; top: 43px; width: 252px; padding: 14px 15px 15px; border-radius: 9px;
+    background: #202020; border: 1px solid #333; border-top: 3px solid var(--pin-accent);
+    color: #bdbdbd; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 16px 34px rgba(0,0,0,.38); opacity: 0; visibility: hidden;
+    transform: translate(-50%, 6px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  }
+  .ux-popover::before {
+    content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 13px;
+    background: var(--pin-accent); transform: translateX(-50%);
+  }
+  .ux-popover strong { display: block; color: #fff; font-size: 13px; margin-bottom: 5px; }
+  .ux-pin:hover .ux-popover, .ux-pin.open .ux-popover {
+    opacity: 1; visibility: visible; transform: translate(-50%, 0);
+  }
+  .ux-pin.above .ux-popover { top: auto; bottom: 43px; border-top: 1px solid #333; border-bottom: 3px solid var(--pin-accent); }
+  .ux-pin.above .ux-popover::before { bottom: auto; top: 100%; }
+  .ux-pin.edge-left .ux-popover { left: -3px; transform: translate(0, 6px); }
+  .ux-pin.edge-left:hover .ux-popover, .ux-pin.edge-left.open .ux-popover { transform: translate(0, 0); }
+  .ux-pin.edge-left .ux-popover::before { left: 18px; }
+  .ux-pin.edge-right .ux-popover { left: auto; right: -3px; transform: translate(0, 6px); }
+  .ux-pin.edge-right:hover .ux-popover, .ux-pin.edge-right.open .ux-popover { transform: translate(0, 0); }
+  .ux-pin.edge-right .ux-popover::before { left: auto; right: 17px; }
+
+  .imp-journey-state { height: 100%; display: grid; grid-template-rows: auto 1fr; background: #f7f3f0; color: #2a1a20; }
+  .imp-journey-state-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 30px; background: #fff; border-bottom: 1px solid #e8e2de; }
+  .imp-journey-state-logo { color: var(--pink); font-size: 18px; font-weight: 800; letter-spacing: .06em; }
+  .imp-journey-state-step { color: #999; font-size: 12px; font-weight: 600; }
+  .imp-journey-state-body { display: grid; place-items: center; padding: 40px; }
+  .imp-journey-card { width: min(620px, 100%); padding: 34px; border: 1px solid #e6dfda; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 18px 38px rgba(42,26,32,.06); }
+  .imp-journey-card h2 { font-size: 27px; line-height: 1.15; }
+  .imp-journey-card > p { margin: 9px auto 0; max-width: 460px; color: #777; font-size: 14px; line-height: 1.5; }
+  .imp-choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+  .imp-choice { min-height: 84px; display: grid; place-items: center; gap: 4px; padding: 14px; border: 1px solid #e3dcd7; border-radius: 12px; background: #fff; color: #2a1a20; font: 700 14px 'Outfit', sans-serif; cursor: pointer; }
+  .imp-choice span { color: #999; font-size: 12px; font-weight: 500; }
+  .imp-choice.primary { border-color: var(--pink); background: rgba(186,57,85,.045); }
 
   /* ── Kiosk frame ─────────────────────────────────────────── */
   .kiosk-frame {
@@ -368,6 +450,74 @@
     transition: background 0.2s;
   }
   .orig-next-arrow:hover { background: rgba(255,255,255,0.22); }
+
+  /* ── Original fidelity calibration: Idle (photo batch 01) ──
+     Isolated cascade overrides only; preserved markup and copy remain untouched. */
+  #orig-idle .orig-topbar {
+    padding: 26px 34px 18px;
+  }
+  #orig-idle .orig-topbar-right,
+  #orig-idle .orig-bottom-btn {
+    border-radius: 0;
+  }
+  #orig-idle .orig-hero {
+    padding: 42px 32px 0;
+  }
+  #orig-idle .orig-hero-title {
+    font-size: 60px;
+    font-weight: 500;
+    letter-spacing: 0.025em;
+  }
+  #orig-idle .orig-hero-sub {
+    font-size: 18px;
+    margin-top: 10px;
+  }
+  #orig-idle .orig-benefits {
+    padding: 18px 52px 0;
+  }
+  #orig-idle .orig-qr {
+    width: 100px;
+    height: 100px;
+    border-radius: 0;
+  }
+  #orig-idle .orig-brand-label { font-size: 20px; }
+  #orig-idle .orig-divider { margin-inline: 34px; }
+  #orig-idle .orig-stat-num {
+    font-size: 44px;
+    font-weight: 500;
+  }
+  #orig-idle .orig-stat-label { font-size: 13px; }
+  #orig-idle .orig-bottom-btns { padding-bottom: 24px; }
+  #orig-idle .orig-bottom-btn {
+    font-size: 10px;
+    padding: 8px 20px;
+  }
+
+  /* ── Original fidelity calibration: Account (photo batch 02) ──
+     Keeps the deliberately dense decision UI while matching its lower placement. */
+  #orig-account .orig-acc-topbar { padding: 26px 32px 0; }
+  #orig-account .orig-topbar-right { border-radius: 0; }
+  #orig-account .orig-acc-question {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #orig-account .orig-acc-options {
+    flex: 0 0 180px;
+    margin-top: 150px;
+    border-radius: 0;
+  }
+  #orig-account .orig-acc-option {
+    gap: 10px;
+    padding: 20px;
+  }
+  #orig-account .orig-acc-option svg { width: 30px; height: 30px; }
+  #orig-account .orig-acc-option-desc { font-size: 12px; }
+  #orig-account .orig-acc-banner {
+    min-height: 88px;
+    gap: 22px;
+    padding: 14px 26px;
+    border-radius: 0;
+  }
 
   /* ── Original: Receipt method (Screen 3) ─────────────────── */
   .orig-receipt {
@@ -1620,85 +1770,45 @@
   }
   .imp-done-btn:hover { background: #a02e47; }
 
-  /* ── Annotations panel ───────────────────────────────────── */
-  .annotation-panel {
-    width: 1024px;
-    background: #2a2a2a;
-    border: 1px solid #3a3a3a;
-    border-radius: 12px;
-    padding: 20px 28px;
-  }
-  .annotation-panel h3 {
-    font-size: 13px;
-    font-weight: 700;
-    color: #888;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 14px;
-  }
-  .annotations {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px 32px;
-  }
-  .ann {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  .ann-badge {
-    flex: 0 0 auto;
-    width: 20px; height: 20px;
-    border-radius: 50%;
-    font-size: 11px;
-    font-weight: 700;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .ann-badge.fix { background: #3ecfdf22; color: #3ecfdf; border: 1px solid #3ecfdf44; }
-  .ann-badge.keep { background: #4ade8022; color: #4ade80; border: 1px solid #4ade8044; }
-  .ann-text { color: #aaa; }
-  .ann-text strong { color: #ddd; }
-
   /* QR pattern util */
   .qr-pattern { image-rendering: pixelated; }
 </style>
 </head>
 <body>
 
-<!-- DEV TOOLBAR -->
-<div class="toolbar">
-  <span>bershka-kiosk / prototype</span>
+<!-- PORTFOLIO SHELL: comparison controls (outside the preserved kiosk screens) -->
+<div class="portfolio-shell">
+<div class="portfolio-toolbar">
   <div class="toolbar-tabs">
-    <button class="tab-btn active" onclick="switchTab('original')">Original</button>
-    <button class="tab-btn" onclick="switchTab('improved')">Improved</button>
+    <button class="tab-btn active" data-variant="original" onclick="switchTab('original', this)">Original</button>
+    <button class="tab-btn" data-variant="redesign" onclick="switchTab('redesign', this)">Redesign</button>
   </div>
+  <div class="current-step"><div class="current-step-kicker">Current moment</div><div class="current-step-label" id="current-step-label">1. Start</div></div>
+  <div class="step-actions">
+    <button class="nav-arrow" id="prev-step" onclick="moveStep(-1)">Prev</button>
+    <button class="nav-arrow" id="next-step" onclick="moveStep(1)">Next</button>
+  </div>
+  <button class="issues-toggle" id="issues-toggle" aria-pressed="false" onclick="toggleIssues()">
+    <span class="toggle-track"><span class="toggle-thumb"></span></span><span>Show UX issues</span>
+  </button>
 </div>
 
-<!-- FLOW NAV -->
+<!-- JOURNEY NAVIGATION: seven moments with contextual substeps -->
 <div class="flow-nav">
-  <button class="screen-nav-btn current" onclick="goTo('orig-idle')" title="Original: Idle / welcome">1. Idle</button>
-  <button class="screen-nav-btn" onclick="goTo('orig-account')" title="Original: Account prompt">2. Account</button>
-  <button class="screen-nav-btn branch" onclick="goTo('orig-receipt')" title="Original: Identify - Receipt method (QR / Phone / Email), branch from 2. Account">2.1 Identify</button>
-  <button class="screen-nav-btn branch" onclick="goTo('orig-create-account')" title="Original: Create account form, branch from 2. Account">2.2 Create account</button>
-  <button class="screen-nav-btn branch" onclick="goTo('orig-receipt-noacc')" title="Original: Continue without account - receipt method, branch from 2. Account">2.3 No account</button>
-  <div class="flow-nav-divider"></div>
-  <button class="screen-nav-btn" onclick="goTo('orig-item')" title="Original: Item detail">3. Item</button>
-  <button class="screen-nav-btn" onclick="goTo('orig-basket')" title="Original: Basket review">4. Basket</button>
-  <button class="screen-nav-btn" onclick="goTo('orig-payment-method')" title="Original: Payment method">5. Payment</button>
-  <button class="screen-nav-btn" onclick="goTo('orig-processing')" title="Original: Payment processing">6. Processing</button>
-  <button class="screen-nav-btn" onclick="goTo('orig-printing')" title="Original: Printing">7. Printing</button>
-  <button class="screen-nav-btn" onclick="goTo('orig-vat-refund')" title="Original: Vat refund prompt">8. Vat refund</button>
-  <div class="flow-nav-divider"></div>
-  <button class="screen-nav-btn branch" onclick="goTo('orig-vat-staff')" title="Original: Vat refund staff assist (Vat refund - YES branch)">9. Staff assist</button>
-  <button class="screen-nav-btn branch" onclick="goTo('orig-tak')" title="Original: Thank you (terminal)">10. Thank you</button>
+  <div class="journey-primary" id="journey-primary"></div>
+  <div class="journey-secondary" id="journey-secondary" hidden></div>
 </div>
+</div>
+
+<p class="comparison-note" id="comparison-note" hidden></p>
 
 <!-- KIOSK FRAME -->
 <div class="kiosk-frame">
 
-  <!-- ════════ ORIGINAL SCREENS ════════ -->
+  <!-- ANNOTATION LAYER: populated from annotationData; never alters original screens -->
+  <div class="annotation-layer" id="annotation-layer" aria-live="polite"></div>
+
+  <!-- ════════ PRESERVED ORIGINAL KIOSK CODE — DO NOT NORMALIZE OR REDESIGN ════════ -->
 
   <!-- Original: Idle -->
   <div class="screen visible" id="orig-idle">
@@ -2983,53 +3093,103 @@
     </div>
   </div>
 
-</div>
-
-<!-- ANNOTATION PANEL (shown only for improved tab) -->
-<div class="annotation-panel" id="annotation-panel" style="display:none;">
-  <h3>UX improvements</h3>
-  <div class="annotations">
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Clear action:</strong> "Scan your items here" + green status badge removes ambiguity about register state — no guessing.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Primary CTA:</strong> Large white "Start scanning" button vs. three equal-weight buttons at the bottom. Hierarchy is now clear.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Progress tracker:</strong> Steps 1–3 show the customer exactly where they are in the flow — reduces interruptions and staff calls.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Live basket:</strong> Items appear in the side panel on each scan — customers can review and remove before paying.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Payment methods shown:</strong> Visa/Mastercard/MobilePay/Apple Pay shown on payment screen — fewer "do you take MobilePay?" questions.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Contrast & readability:</strong> White backgrounds for scanning/payment — the original pink screen is hard to read in bright store lighting.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge fix">+</div>
-      <div class="ann-text"><strong>Account step simplified:</strong> Three equal-width clickable cards with icons instead of dense text columns — "Continue without account" is a real option, not an afterthought, with the basket count shown live.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge keep">✓</div>
-      <div class="ann-text"><strong>Kept:</strong> MM3RS card as a compact side panel — upsell without blocking the primary action.</div>
-    </div>
-    <div class="ann">
-      <div class="ann-badge keep">✓</div>
-      <div class="ann-text"><strong>Kept:</strong> "CARD ONLY" information — reworded as "Card payment only" in the footer, always visible but unobtrusive.</div>
+  <!-- Redesign journey states required by the moment-based comparison model -->
+  <div class="screen" id="imp-bag-inline">
+    <div class="imp-journey-state">
+      <div class="imp-journey-state-top"><div class="imp-journey-state-logo">BERSHKA</div><div class="imp-journey-state-step">Review items · Bag</div></div>
+      <div class="imp-journey-state-body"><div class="imp-journey-card">
+        <h2>Add a bag?</h2><p>Bag selection stays inside item review, without opening a separate blocking screen.</p>
+        <div class="imp-choice-row"><button class="imp-choice primary" onclick="showJourneyMoment('pay')">Bag M <span>4,00 kr · Add</span></button><button class="imp-choice" onclick="showJourneyMoment('pay')">No bag <span>Continue without a bag</span></button></div>
+      </div></div>
     </div>
   </div>
+
+  <div class="screen" id="imp-vat-refund">
+    <div class="imp-journey-state">
+      <div class="imp-journey-state-top"><div class="imp-journey-state-logo">BERSHKA</div><div class="imp-journey-state-step">VAT refund</div></div>
+      <div class="imp-journey-state-body"><div class="imp-journey-card">
+        <h2>Do you need a VAT refund?</h2><p>Choose yes only if you are eligible for tax-free shopping. A store colleague will verify your documents.</p>
+        <div class="imp-choice-row"><button class="imp-choice primary" onclick="showJourneyMoment('finish')">No, continue</button><button class="imp-choice" onclick="goTo('imp-vat-staff')">Yes, get assistance</button></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="screen" id="imp-vat-staff">
+    <div class="imp-journey-state">
+      <div class="imp-journey-state-top"><div class="imp-journey-state-logo">BERSHKA</div><div class="imp-journey-state-step">VAT refund · Assistance</div></div>
+      <div class="imp-journey-state-body"><div class="imp-journey-card">
+        <h2>A colleague is on the way</h2><p>Please keep your passport and purchase details ready. You can continue when verification is complete.</p>
+        <div class="imp-choice-row"><button class="imp-choice primary" onclick="showJourneyMoment('finish')">Continue after verification</button><button class="imp-choice" onclick="showJourneyMoment('vat')">Back</button></div>
+      </div></div>
+    </div>
+  </div>
+
 </div>
 
 <script>
   let currentTab = 'original';
+  let currentMomentId = 'start';
+  let currentSubstepIndex = 0;
+  let issuesVisible = false;
+
+  /* JOURNEY MOMENT MODEL — moments own variant-specific substeps. */
+  const journeyMoments = [
+    { id:'start', label:'Start', original:[{ id:'orig-idle', label:'Idle' }], redesign:[{ id:'imp-idle', label:'Redesigned Idle' }] },
+    {
+      id:'member', label:'Member / Receipt',
+      original:[
+        { id:'orig-account', label:'Account' }, { id:'orig-receipt', label:'Identify' },
+        { id:'orig-create-account', label:'Create account' }, { id:'orig-receipt-noacc', label:'No account' }
+      ],
+      redesign:[{ id:'imp-account', label:'Digital receipt / Member' }],
+      note:'Original Account, Identify, Create account, and No account are combined into one optional digital receipt and member prompt.'
+    },
+    {
+      id:'review', label:'Review items',
+      original:[{ id:'orig-item', label:'Item' }, { id:'orig-basket', label:'Basket' }],
+      redesign:[{ id:'imp-scanning', label:'Review items' }],
+      note:'Original Item and Basket are combined into one continuous review-items moment.'
+    },
+    {
+      id:'bag', label:'Add bag',
+      original:[{ id:'orig-bag', label:'Add bag' }],
+      redesign:[{ id:'imp-bag-inline', label:'Inline bag add' }],
+      note:'The separate Original bag screen becomes an inline choice during item review.'
+    },
+    {
+      id:'pay', label:'Pay',
+      original:[
+        { id:'orig-payment-method', label:'Payment method' },
+        { id:'orig-processing', label:'Processing' }, { id:'orig-printing', label:'Printing' }
+      ],
+      redesign:[{ id:'imp-payment', label:'Payment' }, { id:'imp-success', label:'Finishing' }],
+      note:'Original Processing and Printing are combined into one customer-friendly finishing state.'
+    },
+    {
+      id:'vat', label:'VAT refund',
+      original:[{ id:'orig-vat-refund', label:'VAT refund' }, { id:'orig-vat-staff', label:'Staff assist' }],
+      redesign:[{ id:'imp-vat-refund', label:'VAT refund' }, { id:'imp-vat-staff', label:'Staff assist' }]
+    },
+    { id:'finish', label:'Finish', original:[{ id:'orig-tak', label:'Thank you' }], redesign:[{ id:'imp-success', label:'Redesigned Thank you' }] }
+  ];
+
+  const journeyAliases = {
+    'orig-create-account-dummy': { moment:'member', index:2 },
+    'orig-create-error': { moment:'member', index:2 }
+  };
+
+  /* ANNOTATION DATA — first review pass: Original Idle and Account only */
+  const annotationData = {
+    'orig-idle': [
+      { number:1, x:50, y:38, severity:'critical', title:'No clear start affordance', body:'The kiosk starts when items are placed in the scanning bin, but many customers try tapping the screen first.' },
+      { number:2, x:49, y:74, severity:'warning', placement:'above', title:'Competing secondary actions', body:'Three bottom actions attract attention while the required physical action is only explained in supporting text.' }
+    ],
+    'orig-account': [
+      { number:1, x:50, y:21, severity:'critical', title:'Decision arrives too early', body:'Customers must choose an account and receipt path before reviewing the scanned item or total.' },
+      { number:2, x:51, y:54, severity:'critical', title:'Equal visual weight', body:'Identify, account creation, and continuing without an account look equally demanding despite very different commitment levels.' },
+      { number:3, x:74, y:75, severity:'warning', placement:'above', title:'Repeated promotion', body:'The MM3RS banner duplicates benefits already presented in the Create account option.' }
+    ]
+  };
   let cartItems = [];
   const products = [
     { name: 'Oversized T-shirt', size: 'M · Black', price: 179 },
@@ -3040,21 +3200,127 @@
   ];
   let productIdx = 0;
 
-  function switchTab(tab) {
+  function switchTab(tab, trigger) {
+    const sourceScreen = document.querySelector('.screen.visible')?.id;
+    const sourceTab = currentTab;
     currentTab = tab;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    event.target.classList.add('active');
+    (trigger || document.querySelector(`[data-variant="${tab}"]`)).classList.add('active');
+    currentSubstepIndex = closestEquivalentIndex(currentMomentId, sourceTab, tab, sourceScreen);
+    showJourneyMoment(currentMomentId, currentSubstepIndex);
+  }
 
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
-    document.getElementById('annotation-panel').style.display = 'none';
+  function moveStep(delta) {
+    const index = journeyMoments.findIndex(moment => moment.id === currentMomentId);
+    const next = journeyMoments[Math.max(0, Math.min(journeyMoments.length - 1, index + delta))];
+    showJourneyMoment(next.id, 0);
+  }
 
-    if (tab === 'original') {
-      document.getElementById('orig-idle').classList.add('visible');
-    } else {
-      document.getElementById('imp-idle').classList.add('visible');
-      document.getElementById('annotation-panel').style.display = 'block';
+  function toggleIssues() {
+    issuesVisible = !issuesVisible;
+    document.getElementById('issues-toggle').setAttribute('aria-pressed', String(issuesVisible));
+    renderAnnotations();
+  }
+
+  function closestEquivalentIndex(momentId, fromTab, toTab, sourceScreen) {
+    if (toTab === 'redesign') {
+      if (momentId === 'pay' && ['orig-processing', 'orig-printing'].includes(sourceScreen)) return 1;
+      if (momentId === 'vat' && sourceScreen === 'orig-vat-staff') return 1;
+      return 0;
+    }
+    if (momentId === 'pay' && sourceScreen === 'imp-success') return 1;
+    if (momentId === 'vat' && sourceScreen === 'imp-vat-staff') return 1;
+    return 0;
+  }
+
+  function showJourneyMoment(momentId, substepIndex = 0) {
+    const moment = journeyMoments.find(item => item.id === momentId) || journeyMoments[0];
+    const steps = moment[currentTab];
+    currentMomentId = moment.id;
+    currentSubstepIndex = Math.max(0, Math.min(steps.length - 1, substepIndex));
+    goTo(steps[currentSubstepIndex].id, { fromJourney: true });
+  }
+
+  function selectJourneySubstep(index) {
+    showJourneyMoment(currentMomentId, index);
+  }
+
+  function renderJourneyNavigation() {
+    const momentIndex = journeyMoments.findIndex(moment => moment.id === currentMomentId);
+    const moment = journeyMoments[momentIndex];
+    const steps = moment[currentTab];
+    document.getElementById('journey-primary').innerHTML = journeyMoments.map((item, index) =>
+      `<button class="screen-nav-btn${item.id === currentMomentId ? ' current' : ''}" type="button" onclick="showJourneyMoment('${item.id}')">${index + 1}. ${item.label}</button>`
+    ).join('');
+
+    const secondary = document.getElementById('journey-secondary');
+    secondary.hidden = steps.length < 2;
+    secondary.innerHTML = steps.length < 2 ? '' : `<span class="journey-secondary-label">This moment</span>${steps.map((step, index) =>
+      `<button class="screen-nav-btn substep${index === currentSubstepIndex ? ' current' : ''}" type="button" onclick="selectJourneySubstep(${index})">${step.label}</button>`
+    ).join('')}`;
+
+    document.getElementById('current-step-label').textContent = `${momentIndex + 1}. ${moment.label}${steps.length > 1 ? ` · ${steps[currentSubstepIndex].label}` : ''}`;
+    document.getElementById('prev-step').disabled = momentIndex <= 0;
+    document.getElementById('next-step').disabled = momentIndex >= journeyMoments.length - 1;
+  }
+
+  function renderComparisonNote() {
+    const note = document.getElementById('comparison-note');
+    const moment = journeyMoments.find(item => item.id === currentMomentId);
+    const noteAppliesToSubstep = currentMomentId !== 'pay' || currentSubstepIndex === 1;
+    const shouldShow = currentTab === 'redesign' && Boolean(moment.note) && noteAppliesToSubstep;
+    note.hidden = !shouldShow;
+    note.textContent = shouldShow ? moment.note : '';
+  }
+
+  function syncJourneyFromScreen(screenId) {
+    if (journeyAliases[screenId]) {
+      currentMomentId = journeyAliases[screenId].moment;
+      currentSubstepIndex = journeyAliases[screenId].index;
+      return;
+    }
+    const currentMoment = journeyMoments.find(moment => moment.id === currentMomentId);
+    const currentMatch = currentMoment?.[currentTab].findIndex(step => step.id === screenId) ?? -1;
+    if (currentMatch >= 0) {
+      currentSubstepIndex = currentMatch;
+      return;
+    }
+    for (const moment of journeyMoments) {
+      const index = moment[currentTab].findIndex(step => step.id === screenId);
+      if (index >= 0) {
+        currentMomentId = moment.id;
+        currentSubstepIndex = index;
+        return;
+      }
     }
   }
+
+  function renderAnnotations() {
+    const layer = document.getElementById('annotation-layer');
+    layer.innerHTML = '';
+    const visible = document.querySelector('.screen.visible');
+    if (!issuesVisible || currentTab !== 'original' || !visible || !annotationData[visible.id]) return;
+    annotationData[visible.id].forEach(pin => {
+      const item = document.createElement('div');
+      const edgeClass = pin.x < 24 ? ' edge-left' : pin.x > 76 ? ' edge-right' : '';
+      item.className = `ux-pin ${pin.severity || 'critical'}${pin.placement === 'above' ? ' above' : ''}${edgeClass}`;
+      item.style.left = `${pin.x}%`; item.style.top = `${pin.y}%`;
+      item.innerHTML = `<button class="ux-pin-button" aria-label="UX issue ${pin.number}: ${pin.title}">${pin.number}</button><div class="ux-popover" role="note"><strong>${pin.title}</strong>${pin.body}</div>`;
+      item.querySelector('button').addEventListener('click', () => {
+        const wasOpen = item.classList.contains('open');
+        layer.querySelectorAll('.ux-pin.open').forEach(openPin => openPin.classList.remove('open'));
+        item.classList.toggle('open', !wasOpen);
+      });
+      layer.appendChild(item);
+    });
+  }
+
+  // Click-away behavior keeps pinned annotations from lingering on screen.
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.ux-pin')) {
+      document.querySelectorAll('.ux-pin.open').forEach(pin => pin.classList.remove('open'));
+    }
+  });
 
   let previousScreenId = 'orig-idle';
 
@@ -3093,7 +3359,7 @@
     goTo(previousScreenId);
   }
 
-  function goTo(screenId) {
+  function goTo(screenId, options = {}) {
     const current = document.querySelector('.screen.visible');
     if (current && current.id !== 'orig-language' && screenId === 'orig-language') {
       previousScreenId = current.id;
@@ -3102,11 +3368,10 @@
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
     document.getElementById(screenId).classList.add('visible');
 
-    document.querySelectorAll('.screen-nav-btn').forEach(b => b.classList.remove('current'));
-    const navMap = { 'orig-idle': 0, 'orig-account': 1, 'orig-receipt': 2, 'orig-create-account': 3, 'orig-receipt-noacc': 4, 'orig-item': 5, 'orig-basket': 6, 'orig-payment-method': 7, 'orig-processing': 8, 'orig-printing': 9, 'orig-vat-refund': 10, 'orig-vat-staff': 11, 'orig-tak': 12 };
-    if (screenId in navMap) {
-      document.querySelectorAll('.screen-nav-btn')[navMap[screenId]].classList.add('current');
-    }
+    if (screenId.startsWith('orig-')) currentTab = 'original';
+    if (screenId.startsWith('imp-')) currentTab = 'redesign';
+    if (screenId !== 'orig-language') syncJourneyFromScreen(screenId);
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.variant === currentTab));
 
     if (screenId === 'orig-receipt') {
       setReceiptTabIn(document.querySelector('#orig-receipt .orig-receipt'), 'qr');
@@ -3140,6 +3405,10 @@
     if (screenId === 'imp-payment') {
       renderPaySummary();
     }
+
+    renderJourneyNavigation();
+    renderComparisonNote();
+    renderAnnotations();
   }
 
   function addFakeItem() {
@@ -3248,6 +3517,9 @@
     receiptValues[field] = local + domain;
     renderReceiptValue(field);
   }
+
+  // Initialize portfolio controls without changing the preserved starting screen.
+  showJourneyMoment('start');
 </script>
 </body>
 </html>
