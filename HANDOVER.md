@@ -1,12 +1,16 @@
 # Handover: Kiosk → Codex
 
 ## What this is
-A single-file HTML/CSS/JS click-through prototype replicating a real Bershka self-checkout kiosk's UI flow, built from reference photos. There is no build tooling, no framework, no dependencies — just `index.html` (~3250 lines: inline `<style>`, all screens as markup, inline `<script>` at the bottom).
+A single-file HTML/CSS/JS click-through prototype replicating a real Bershka self-checkout kiosk's UI flow, built from reference photos. The kiosk prototype itself remains `index.html` (~3250 lines: inline `<style>`, all screens as markup, inline `<script>` at the bottom).
+
+The project now also has a minimal OpenAI Sites wrapper for hosting. The wrapper should be treated as deployment infrastructure only: it renders the existing `index.html` inside the hosted root page. Do not move, duplicate, or rewrite the kiosk UI into React unless the user explicitly asks.
 
 **Core rule (read this first): the `orig-*` screens are faithful replicas of the real, flawed kiosk UI. Do NOT improve, simplify, "fix," or normalize anything in them — including inconsistent capitalization, dead buttons, redundant screens, or confusing interactions. Those flaws are intentional and documented. Improvements only ever happen in separate `.imp-*` screens, and only when explicitly requested.** This has been the single most-repeated instruction across the project's history — violating it (e.g. "cleaning up" a screen unprompted) is the most likely way to break trust with the user.
 
 ## Files
-- `index.html` — the entire prototype (open directly in a browser, no server needed: `open index.html` on macOS).
+- `index.html` — the entire kiosk prototype and the source of truth for UI edits.
+- `app/page.tsx` — minimal Sites wrapper that displays `index.html`; keep this thin.
+- `.openai/hosting.json` — Sites project connection. Reuse the existing `project_id`; never create a second Sites project for this repo.
 - `NOTES.md` — build reference: screen numbering scheme, color values, CAPS-lock rules, button/control styling conventions, translation conventions, and the full flow description. **Read this in full before making any changes.**
 - `.claude/` — Claude Code project settings (likely irrelevant to Codex, can be ignored or removed).
 
@@ -40,8 +44,11 @@ A complete screen-by-screen content/copy breakdown, the full navigation graph, a
 - Everything is translated to English by default; brand terms (BERSHKA, MM3RS, MMBRS) and language names in the language selector (DANSK, ENGLISH, DEUTSCH, ESPAÑOL, FRANÇAIS, ITALIANO) stay untranslated. Casing conventions apply even when translating — don't "normalize" as part of translating.
 
 ## Workflow notes
-- No build step. Edit `index.html` directly, refresh the browser to see changes.
+- UI/prototype edits still happen in `index.html` directly.
+- For local quick checks, `index.html` can still be opened directly in a browser.
+- For hosted/Sites checks, run the Sites build before publishing.
 - GitHub workflow: after each completed, verified change, commit the relevant files and push `main` to `origin` immediately. Do not include temporary backups, `.claude/`, or unrelated workspace files.
+- Sites workflow: after a verified deployable change, save and deploy a new Sites version from the pushed commit so the hosted prototype stays current.
 - When adding a new screen: give it a number + short name, add a `.screen-nav-btn` calling `goTo('orig-X')`, and update `navMap` inside `goTo()`.
 - New screens are built as faithful `.orig-*` replicas first. `.imp-*` (improved) versions only get built when explicitly requested — don't pre-emptively design improvements while building replicas.
 
