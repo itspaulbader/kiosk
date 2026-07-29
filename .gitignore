@@ -1,3 +1,8 @@
 .DS_Store
 .claude/
 index.backup-*.html
+node_modules/
+.next/
+dist/
+.env*
+.wrangler/
